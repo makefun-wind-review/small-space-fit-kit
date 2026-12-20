@@ -33,10 +33,19 @@ export interface DiagramOptions {
   displayUnit: DisplayUnit;
   mode: 'selected' | 'combo';
   selectedProductId: string;
+  highlightedObstacleId?: string | null;
 }
 
 export function renderDiagramSvg(opts: DiagramOptions): string {
-  const { space, products, results, displayUnit, mode, selectedProductId } = opts;
+  const {
+    space,
+    products,
+    results,
+    displayUnit,
+    mode,
+    selectedProductId,
+    highlightedObstacleId = null,
+  } = opts;
 
   const interiorW = mmOf(space.interior.w) ?? toMm(28, 'in');
   const interiorD = mmOf(space.interior.d) ?? toMm(20, 'in');
@@ -125,6 +134,10 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   // Layer 3: Obstacles (pipes, disposal, shutoff valve)
   let obsLayer = `<g id="layer-obstacles">`;
   for (const obs of space.obstacles) {
+    const isHi = highlightedObstacleId === obs.id;
+    const hiStroke = isHi ? '#0f766e' : null;
+    const hiWidth = isHi ? '3' : null;
+
     if (obs.kind === 'pipe') {
       const px = mmOf(obs.xFromLeft);
       const py = mmOf(obs.yFromBack);
@@ -133,13 +146,14 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       if (px !== null && py !== null && pd !== null && ph !== null) {
         const r = (pd / 2) * pxPerMm;
         const pipeH = Math.max(0, interiorH - ph) * pxPerMm;
-        // Front view vertical drain column down to lowestH
         obsLayer += `
-          <rect x="${frontX + px * pxPerMm - r}" y="${frontY}" width="${r * 2}" height="${pipeH}"
-            fill="url(#hatch-obs)" stroke="#475569" stroke-width="1.2"/>
-          <circle cx="${topX + px * pxPerMm}" cy="${topY + py * pxPerMm}" r="${Math.max(4, r)}"
-            fill="url(#hatch-obs)" stroke="#334155" stroke-width="1.5"/>
-          <text x="${topX + px * pxPerMm}" y="${topY + py * pxPerMm - r - 4}" text-anchor="middle" font-size="9" fill="#475569">Pipe</text>
+          <g data-obs-id="${esc(obs.id)}"${isHi ? ' class="svg-obs-active"' : ''}>
+            <rect x="${frontX + px * pxPerMm - r}" y="${frontY}" width="${r * 2}" height="${pipeH}"
+              fill="url(#hatch-obs)" stroke="${hiStroke ?? '#475569'}" stroke-width="${hiWidth ?? '1.2'}"/>
+            <circle cx="${topX + px * pxPerMm}" cy="${topY + py * pxPerMm}" r="${Math.max(4, r)}"
+              fill="url(#hatch-obs)" stroke="${hiStroke ?? '#334155'}" stroke-width="${hiWidth ?? '1.5'}"/>
+            <text x="${topX + px * pxPerMm}" y="${topY + py * pxPerMm - r - 4}" text-anchor="middle" font-size="10" font-weight="${isHi ? '700' : '400'}" fill="${hiStroke ?? '#475569'}">Pipe</text>
+          </g>
         `;
       }
     } else if (obs.kind === 'disposal') {
@@ -151,11 +165,13 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       if (dx !== null && dy !== null && dw !== null && dd !== null && dh !== null) {
         const dispH = Math.max(0, interiorH - dh) * pxPerMm;
         obsLayer += `
-          <rect x="${frontX + dx * pxPerMm}" y="${frontY}" width="${dw * pxPerMm}" height="${dispH}"
-            fill="url(#hatch-disp)" stroke="#7c2d12" stroke-width="1.2" rx="3"/>
-          <text x="${frontX + (dx + dw / 2) * pxPerMm}" y="${frontY + dispH / 2 + 3}" text-anchor="middle" font-size="9" font-weight="600" fill="#7c2d12">Disposal</text>
-          <rect x="${topX + dx * pxPerMm}" y="${topY + dy * pxPerMm}" width="${dw * pxPerMm}" height="${dd * pxPerMm}"
-            fill="url(#hatch-disp)" stroke="#7c2d12" stroke-width="1.2" rx="4"/>
+          <g data-obs-id="${esc(obs.id)}"${isHi ? ' class="svg-obs-active"' : ''}>
+            <rect x="${frontX + dx * pxPerMm}" y="${frontY}" width="${dw * pxPerMm}" height="${dispH}"
+              fill="url(#hatch-disp)" stroke="${hiStroke ?? '#7c2d12'}" stroke-width="${hiWidth ?? '1.2'}" rx="3"/>
+            <text x="${frontX + (dx + dw / 2) * pxPerMm}" y="${frontY + dispH / 2 + 3}" text-anchor="middle" font-size="10" font-weight="600" fill="${hiStroke ?? '#7c2d12'}">Disposal</text>
+            <rect x="${topX + dx * pxPerMm}" y="${topY + dy * pxPerMm}" width="${dw * pxPerMm}" height="${dd * pxPerMm}"
+              fill="url(#hatch-disp)" stroke="${hiStroke ?? '#7c2d12'}" stroke-width="${hiWidth ?? '1.2'}" rx="4"/>
+          </g>
         `;
       }
     } else if (obs.kind === 'valve') {
@@ -166,10 +182,12 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       if (vx !== null && vy !== null && vh !== null && vr !== null) {
         const rPx = Math.max(4, vr * pxPerMm);
         obsLayer += `
-          <circle cx="${frontX + vx * pxPerMm}" cy="${frontY + (interiorH - vh) * pxPerMm}" r="${rPx}"
-            fill="rgba(14,165,233,0.12)" stroke="#0284c7" stroke-width="1" stroke-dasharray="3,2"/>
-          <circle cx="${topX + vx * pxPerMm}" cy="${topY + vy * pxPerMm}" r="${rPx}"
-            fill="rgba(14,165,233,0.12)" stroke="#0284c7" stroke-width="1" stroke-dasharray="3,2"/>
+          <g data-obs-id="${esc(obs.id)}"${isHi ? ' class="svg-obs-active"' : ''}>
+            <circle cx="${frontX + vx * pxPerMm}" cy="${frontY + (interiorH - vh) * pxPerMm}" r="${rPx}"
+              fill="rgba(14,165,233,0.14)" stroke="${hiStroke ?? '#0284c7'}" stroke-width="${hiWidth ?? '1.2'}" stroke-dasharray="3,2"/>
+            <circle cx="${topX + vx * pxPerMm}" cy="${topY + vy * pxPerMm}" r="${rPx}"
+              fill="rgba(14,165,233,0.14)" stroke="${hiStroke ?? '#0284c7'}" stroke-width="${hiWidth ?? '1.2'}" stroke-dasharray="3,2"/>
+          </g>
         `;
       }
     }
@@ -267,7 +285,8 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   `;
 
   return `
-    <svg id="fit-diagram-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="auto" role="img" aria-label="Cabinet Front and Top Fit Diagram">
+    <svg id="fit-diagram-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgW} ${svgH}" width="100%" height="auto" role="img" aria-labelledby="fit-diagram-title">
+      <title id="fit-diagram-title">Front and Top 2D Fit Diagram for ${esc(space.name)} (${esc(formatDimension(interiorW, displayUnit))} wide by ${esc(formatDimension(interiorD, displayUnit))} deep by ${esc(formatDimension(interiorH, displayUnit))} high)</title>
       <defs>
         <pattern id="hatch-obs" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
           <rect width="6" height="6" fill="#e2e8f0"/>

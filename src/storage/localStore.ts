@@ -3,6 +3,14 @@ import type { AppState } from '../types/schema';
 
 const STORAGE_KEY = 'ssfk_v1_state';
 
+export function hasSavedState(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function loadState(): AppState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
