@@ -32,6 +32,7 @@ function baseSpace(overrides: Partial<SpaceSpec> = {}): SpaceSpec {
       },
     ],
     obstacles: [],
+    noObstaclesConfirmed: true,
     noDrillOnly: true,
     ...overrides,
   };
@@ -51,6 +52,7 @@ function baseProduct(overrides: Partial<ProductSpec> = {}): ProductSpec {
     placement: 'left',
     allowRotate90: false,
     includeInCombo: true,
+    sizeSource: 'assembled',
     ...overrides,
   };
 }

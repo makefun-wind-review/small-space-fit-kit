@@ -2,6 +2,7 @@ import { computeDoorCorridor } from '../core/fitEngine';
 import { formatDimension, mmOf, toMm } from '../core/units';
 import type {
   DisplayUnit,
+  OrientationEvaluation,
   ProductFitResult,
   ProductSpec,
   SpaceSpec,
@@ -34,6 +35,8 @@ export interface DiagramOptions {
   mode: 'selected' | 'combo';
   selectedProductId: string;
   highlightedObstacleId?: string | null;
+  /** Orientations chosen for the shared layout; used in combo mode. */
+  comboLayout?: Record<string, OrientationEvaluation>;
   /** Unique prefix for SVG ids. The screen and print copies live in the same document, so ids must differ. */
   idPrefix?: string;
 }
@@ -69,7 +72,10 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
     selectedProductId,
     highlightedObstacleId = null,
     idPrefix = 'screen',
+    comboLayout,
   } = opts;
+  const orientationFor = (id: string) =>
+    (mode === 'combo' && comboLayout?.[id]) || results[id]?.bestOrientation || null;
   const hatchObs = `${idPrefix}-hatch-obs`;
   const hatchDisp = `${idPrefix}-hatch-disp`;
   const svgId = idPrefix === 'screen' ? 'fit-diagram-svg' : `fit-diagram-svg-${idPrefix}`;
@@ -161,7 +167,7 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   // Footprints of the placed products in the top view, with the height each part reaches.
   const pieces: TopPiece[] = [];
   for (const prod of activeProducts) {
-    const best = results[prod.id]?.bestOrientation;
+    const best = orientationFor(prod.id);
     if (!best) continue;
     const b = best.box;
     const fullH = b.z2 - b.z1;
@@ -286,7 +292,7 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   let prodLayer = `<g id="${idPrefix}-layer-products">`;
   for (const prod of activeProducts) {
     const res = results[prod.id];
-    const evalBest = res?.bestOrientation;
+    const evalBest = orientationFor(prod.id);
     if (!res || !evalBest) continue;
 
     const palette = VERDICT_COLORS[res.verdict];

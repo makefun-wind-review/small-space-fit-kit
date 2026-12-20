@@ -97,6 +97,7 @@ export function validateStateFields(state: AppState): FieldErrorMap {
     validateProduct(prod, errors);
   }
 
+  markBlankRequired(state, errors);
   return errors;
 }
 
@@ -145,4 +146,67 @@ export function countSectionIssues(
   prefix: string
 ): number {
   return Object.keys(errors).filter((k) => k.startsWith(prefix)).length;
+}
+
+/**
+ * A blank box is never filled in for the user. Every field the fit check needs but
+ * does not have is flagged "Needed" so the person can see exactly what is left.
+ */
+function markBlankRequired(state: AppState, errors: FieldErrorMap): void {
+  const NEEDED = 'Needed';
+  const blank = (m: Parameters<typeof mmOf>[0]) => mmOf(m) === null;
+  const flag = (key: string, m: Parameters<typeof mmOf>[0]) => {
+    if (blank(m)) errors[key] = NEEDED;
+  };
+  const { space, products } = state;
+
+  flag('interior.w', space.interior.w);
+  flag('interior.d', space.interior.d);
+  flag('interior.h', space.interior.h);
+
+  const op = space.openings[0];
+  if (op && op.doorType !== 'none') {
+    flag('opening.openingW', op.openingW);
+    flag('opening.openingH', op.openingH);
+    flag('opening.hingeLeft', op.hingeLeft);
+    flag('opening.hingeRight', op.hingeRight);
+    if (op.hasCenterStile) flag('opening.stileW', op.stileW);
+    if (products.some((p) => p.isPullOut)) flag('opening.doorIntrusion', op.doorIntrusion);
+  }
+
+  space.obstacles.forEach((obs, idx) => {
+    if (obs.kind === 'pipe') {
+      flag(`obs.${idx}.xFromLeft`, obs.xFromLeft);
+      flag(`obs.${idx}.yFromBack`, obs.yFromBack);
+      flag(`obs.${idx}.diameter`, obs.diameter);
+      flag(`obs.${idx}.lowestH`, obs.lowestH);
+    } else if (obs.kind === 'disposal') {
+      flag(`obs.${idx}.xFromLeft`, obs.xFromLeft);
+      flag(`obs.${idx}.yFromBack`, obs.yFromBack);
+      flag(`obs.${idx}.width`, obs.width);
+      flag(`obs.${idx}.depth`, obs.depth);
+      flag(`obs.${idx}.bottomH`, obs.bottomH);
+    } else {
+      flag(`obs.${idx}.x`, obs.x);
+      flag(`obs.${idx}.y`, obs.y);
+      flag(`obs.${idx}.h`, obs.h);
+      flag(`obs.${idx}.r`, obs.r);
+    }
+  });
+
+  for (const prod of products) {
+    const id = prod.id;
+    if (prod.productType === 'expandable_shelf') {
+      flag(`prod.${id}.wMin`, prod.wMin);
+      flag(`prod.${id}.wMax`, prod.wMax);
+    } else {
+      flag(`prod.${id}.w`, prod.w);
+    }
+    if (prod.productType !== 'lazy_susan') flag(`prod.${id}.d`, prod.d);
+    flag(`prod.${id}.h`, prod.h);
+    if (prod.productType === 'l_shaped') {
+      flag(`prod.${id}.topTierW`, prod.topTierW);
+      flag(`prod.${id}.tierSplitH`, prod.tierSplitH);
+    }
+  }
 }

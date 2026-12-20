@@ -125,5 +125,19 @@ export function decodeProductListing(product: ProductSpec): DecoderIssue[] {
     }
   }
 
+  // The kit never picks between two sets of numbers on its own.
+  if (product.sizeSource !== 'assembled') {
+    issues.push({
+      code: 'SIZE_SOURCE_UNCONFIRMED',
+      field: 'sizeSource',
+      message:
+        product.sizeSource === 'package'
+          ? 'These are box sizes. Find the assembled size on the listing and enter that instead.'
+          : product.sizeSource === 'unsure'
+            ? 'The listing shows two different sizes. Check which one is the assembled size before trusting a result.'
+            : 'Say whether these are the assembled sizes or the box sizes.',
+    });
+  }
+
   return issues;
 }

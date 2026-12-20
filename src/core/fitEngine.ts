@@ -58,6 +58,65 @@ const VERDICT_COPY: Record<VerdictCode, { title: string; subtitle: string }> = {
   },
 };
 
+/**
+ * Lists every measurement the space still needs before any verdict is trusted.
+ * Nothing is filled in silently: no interior width standing in for the door opening,
+ * no declared pipe skipped because its thickness is blank.
+ */
+export function findMissingSpaceInputs(space: SpaceSpec): string[] {
+  const missing: string[] = [];
+  const need = (m: Parameters<typeof mmOf>[0], label: string, allowZero = false) => {
+    const v = mmOf(m);
+    if (v === null || v < 0 || (!allowZero && v === 0)) missing.push(label);
+  };
+
+  need(space.interior.w, 'inside width');
+  need(space.interior.d, 'inside depth');
+  need(space.interior.h, 'inside height');
+
+  const op = space.openings[0];
+  if (op && op.doorType !== 'none') {
+    need(op.openingW, 'door opening width');
+    need(op.openingH, 'door opening height');
+    need(op.hingeLeft, 'left hinge (0 if none)', true);
+    need(op.hingeRight, 'right hinge (0 if none)', true);
+    if (op.hasCenterStile) need(op.stileW, 'middle post width');
+  }
+
+  space.obstacles.forEach((obs) => {
+    const name = obs.label?.trim() || (obs.kind === 'pipe' ? 'pipe' : obs.kind === 'disposal' ? 'disposal' : 'water shutoff');
+    if (obs.kind === 'pipe') {
+      need(obs.xFromLeft, `${name}: distance from left wall`, true);
+      need(obs.yFromBack, `${name}: distance from back wall`, true);
+      need(obs.diameter, `${name}: pipe thickness`);
+      need(obs.lowestH, `${name}: lowest point from floor`, true);
+    } else if (obs.kind === 'disposal') {
+      need(obs.xFromLeft, `${name}: distance from left wall`, true);
+      need(obs.yFromBack, `${name}: distance from back wall`, true);
+      need(obs.width, `${name}: width`);
+      need(obs.depth, `${name}: depth`);
+      need(obs.bottomH, `${name}: bottom from floor`, true);
+    } else {
+      need(obs.x, `${name}: distance from left wall`, true);
+      need(obs.y, `${name}: distance from back wall`, true);
+      need(obs.h, `${name}: height from floor`, true);
+      need(obs.r, `${name}: room for your hand`);
+    }
+  });
+
+  if (space.obstacles.length === 0 && !space.noObstaclesConfirmed) {
+    missing.push('pipes or anything else in the way (or tick “Nothing in the way”)');
+  }
+
+  return missing;
+}
+
+function listMissing(items: string[]): string {
+  if (items.length <= 1) return `Still needed: ${items[0] ?? ''}.`;
+  if (items.length <= 3) return `Still needed: ${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}.`;
+  return `Still needed: ${items.slice(0, 3).join(', ')} and ${items.length - 3} more.`;
+}
+
 function boxGap3D(a: Box3D, b: Box3D): number {
   const gx = Math.max(a.x1 - b.x2, b.x1 - a.x2);
   const gy = Math.max(a.y1 - b.y2, b.y1 - a.y2);
@@ -263,6 +322,80 @@ export function computeDoorCorridor(
   };
 }
 
+interface LaneBlock {
+  x1: number;
+  x2: number;
+  where: string;
+}
+
+/**
+ * Everything a tray would scrape against while sliding straight out through the door:
+ * the frame edges, the hinges, an open door leaf, and a center post.
+ */
+export function computeSlideBlocks(opening: SpaceOpening | undefined, interiorW: number): LaneBlock[] {
+  if (!opening) return [];
+  const blocks: LaneBlock[] = [];
+  const openingW = mmOf(opening.openingW);
+  if (openingW === null) return blocks; // caller already reports the missing field
+
+  const frameLeft = Math.max(0, (interiorW - openingW) / 2);
+  const frameRight = frameLeft + openingW;
+  const hasDoor = opening.doorType !== 'none';
+  const hingeL = hasDoor ? (mmOf(opening.hingeLeft) ?? 0) : 0;
+  const hingeR = hasDoor ? (mmOf(opening.hingeRight) ?? 0) : 0;
+  const baseIntrusion = hasDoor ? (mmOf(opening.doorIntrusion) ?? 0) : 0;
+  const angleExtra =
+    hasDoor && opening.maxOpenAngle !== undefined && opening.maxOpenAngle < 90
+      ? ((90 - opening.maxOpenAngle) / 90) * MM_PER_INCH
+      : 0;
+  const intrusion = baseIntrusion + angleExtra;
+
+  const push = (x1: number, x2: number, where: string) => {
+    if (x2 - x1 > EPS) blocks.push({ x1, x2, where });
+  };
+
+  push(-1e6, frameLeft, 'left edge of the door frame');
+  push(frameRight, 1e6, 'right edge of the door frame');
+  push(frameLeft, frameLeft + hingeL, 'left hinge');
+  push(frameRight - hingeR, frameRight, 'right hinge');
+  if (hasDoor) {
+    // Single doors are modelled as hinged on the left; double doors swing out on both sides.
+    push(frameLeft + hingeL, frameLeft + hingeL + intrusion, 'open left door');
+    if (opening.doorType === 'double') {
+      push(frameRight - hingeR - intrusion, frameRight - hingeR, 'open right door');
+    }
+  }
+  if (opening.hasCenterStile) {
+    const stileW = mmOf(opening.stileW) ?? 0;
+    push(interiorW / 2 - stileW / 2, interiorW / 2 + stileW / 2, 'middle post');
+  }
+  return blocks;
+}
+
+/** Compares the tray's real left and right edges with the slide blocks. */
+export function checkSlidePath(
+  box: { x1: number; x2: number },
+  blocks: LaneBlock[]
+): { marginMm: number; hit: LaneBlock | null; overlapMm: number } {
+  let worstOverlap = 0;
+  let hit: LaneBlock | null = null;
+  let minGap = Infinity;
+  for (const b of blocks) {
+    const overlap = Math.min(box.x2, b.x2) - Math.max(box.x1, b.x1);
+    if (overlap > EPS) {
+      if (overlap > worstOverlap) {
+        worstOverlap = overlap;
+        hit = b;
+      }
+    } else {
+      const gap = b.x2 <= box.x1 ? box.x1 - b.x2 : b.x1 - box.x2;
+      minGap = Math.min(minGap, gap);
+    }
+  }
+  if (hit) return { marginMm: -worstOverlap, hit, overlapMm: worstOverlap };
+  return { marginMm: Number.isFinite(minGap) ? minGap : 0, hit: null, overlapMm: 0 };
+}
+
 function computePlacementBox(
   product: ProductSpec,
   effW: number,
@@ -270,14 +403,19 @@ function computePlacementBox(
   effH: number,
   interiorW: number,
   interiorD: number,
-  corridor: DoorCorridor
+  corridor: DoorCorridor,
+  allowanceMm: number
 ): Box3D {
   let x1 = 0;
+  // A pull-out tray placed left/right sits inside its slide lane, one wiggle-room gap
+  // in from the lane edge when there is room for that, instead of scraping the hinge.
+  const slack = Math.max(0, corridor.corridorX2 - corridor.corridorX1 - effW);
+  const inset = Math.min(allowanceMm, slack);
   if (product.placement === 'left') {
-    x1 = product.isPullOut ? Math.min(corridor.corridorX1, Math.max(0, interiorW - effW)) : 0;
+    x1 = product.isPullOut ? Math.min(corridor.corridorX1 + inset, Math.max(0, interiorW - effW)) : 0;
   } else if (product.placement === 'right') {
     x1 = product.isPullOut
-      ? Math.max(0, Math.min(corridor.corridorX2 - effW, interiorW - effW))
+      ? Math.max(0, Math.min(corridor.corridorX2 - inset - effW, interiorW - effW))
       : Math.max(0, interiorW - effW);
   } else {
     x1 = Math.max(0, (interiorW - effW) / 2);
@@ -304,7 +442,8 @@ function evaluateOrientation(
   effW: number,
   effD: number,
   effH: number,
-  displayUnit: DisplayUnit
+  displayUnit: DisplayUnit,
+  allowanceMm: number
 ): OrientationEvaluation {
   const interiorW = mmOf(space.interior.w)!;
   const interiorD = mmOf(space.interior.d)!;
@@ -318,7 +457,8 @@ function evaluateOrientation(
     effH,
     interiorW,
     interiorD,
-    doorCorridor
+    doorCorridor,
+    allowanceMm
   );
 
   const checks: ConstraintCheck[] = [];
@@ -365,29 +505,20 @@ function evaluateOrientation(
         : `Blocked by door opening ${doorAxis} (short by ${formatDimension(Math.abs(doorMinMargin), displayUnit)})`,
   });
 
-  // 3. Pull-out clearance (hinges, center stile, door swing intrusion)
+  // 3. Pull-out path: the tray's actual left and right edges at the chosen spot
+  //    must stay clear of the frame, hinges, open door leaves and any middle post.
   if (product.isPullOut) {
-    const pullOutMargin = doorCorridor.pullOutCorridorW - effW;
-    const hitsStile =
-      doorCorridor.hasCenterStile &&
-      box.x1 < doorCorridor.stileX2 &&
-      box.x2 > doorCorridor.stileX1;
-    const finalPullMargin = hitsStile
-      ? Math.min(pullOutMargin, -1)
-      : pullOutMargin;
-
+    const slide = checkSlidePath(box, computeSlideBlocks(opening, interiorW));
     checks.push({
       id: 'pull_out_clearance',
       label: 'Slides out past door & hinges',
       hard: true,
-      passed: finalPullMargin >= 0,
-      marginMm: finalPullMargin,
+      passed: slide.hit === null,
+      marginMm: slide.marginMm,
       detail:
-        finalPullMargin >= 0
-          ? `Drawer clears open door & hinges (${formatDimension(finalPullMargin, displayUnit, true)})`
-          : hitsStile
-            ? 'Pull-out drawer hits the center stile'
-            : `Drawer hits open door/hinge by ${formatDimension(Math.abs(finalPullMargin), displayUnit)}`,
+        slide.hit === null
+          ? `Slides out clear of the door and hinges (${formatDimension(slide.marginMm, displayUnit, true)})`
+          : `Hits the ${slide.hit.where} by ${formatDimension(slide.overlapMm, displayUnit)} when it slides out`,
     });
   }
 
@@ -562,6 +693,11 @@ export function evaluateProductFit(
   displayUnit: DisplayUnit
 ): ProductFitResult {
   const decoderIssues = decodeProductListing(product);
+  const missing = findMissingSpaceInputs(space);
+  const op0 = space.openings[0];
+  if (product.isPullOut && op0 && op0.doorType !== 'none' && mmOf(op0.doorIntrusion) === null) {
+    missing.push('how far the open door sticks in (0 if it doesn’t)');
+  }
 
   const interiorW = mmOf(space.interior.w);
   const interiorD = mmOf(space.interior.d);
@@ -579,11 +715,12 @@ export function evaluateProductFit(
       productId: product.id,
       verdict: 'NEED_MORE_INFO',
       verdictTitle: VERDICT_COPY.NEED_MORE_INFO.title,
-      verdictSubtitle: 'Add the inside width, depth and height first.',
+      verdictSubtitle: listMissing(missing),
       decoderIssues,
       bestOrientation: null,
       orientationsTested: [],
       warnings: [],
+      missing,
       marginsSummary: {
         widthMm: null,
         depthMm: null,
@@ -594,16 +731,17 @@ export function evaluateProductFit(
     };
   }
 
-  if (decoderIssues.length > 0) {
+  if (decoderIssues.length > 0 || missing.length > 0) {
     return {
       productId: product.id,
       verdict: 'NEED_MORE_INFO',
       verdictTitle: VERDICT_COPY.NEED_MORE_INFO.title,
-      verdictSubtitle: decoderIssues[0]!.message,
+      verdictSubtitle: missing.length > 0 ? listMissing(missing) : decoderIssues[0]!.message,
       decoderIssues,
       bestOrientation: null,
       orientationsTested: [],
       warnings: [],
+      missing,
       marginsSummary: {
         widthMm: null,
         depthMm: null,
@@ -623,7 +761,7 @@ export function evaluateProductFit(
 
     // 0-degree orientation
     orientationsTested.push(
-      evaluateOrientation(space, product, 0, candW, baseD, baseH, displayUnit)
+      evaluateOrientation(space, product, 0, candW, baseD, baseH, displayUnit, allowanceMm)
     );
 
     // 90-degree orientation if allowed (not for lazy_susan, l_shaped, or fixed pull-out)
@@ -636,7 +774,7 @@ export function evaluateProductFit(
 
     if (canRotate) {
       orientationsTested.push(
-        evaluateOrientation(space, product, 90, baseD, candW, baseH, displayUnit)
+        evaluateOrientation(space, product, 90, baseD, candW, baseH, displayUnit, allowanceMm)
       );
     }
   }
@@ -703,6 +841,7 @@ export function evaluateProductFit(
     bestOrientation: best,
     orientationsTested,
     warnings,
+    missing: [],
     marginsSummary: {
       widthMm: interiorW - best.effectiveW,
       depthMm: interiorD - best.effectiveD,
@@ -741,80 +880,131 @@ export function evaluateComboFit(
   }
 
   const reasons: string[] = [];
-  let anyNeedInfo = false;
-  let anyIndividualFail = false;
-
-  const placed: Array<{
-    product: ProductSpec;
-    evalResult: OrientationEvaluation;
-  }> = [];
+  const placed: Array<{ product: ProductSpec; result: ProductFitResult; evalResult: OrientationEvaluation }> = [];
+  const notReady: string[] = [];
+  const blocked: string[] = [];
+  const tightAlone: string[] = [];
 
   for (const prod of selected) {
     const res = individualResults[prod.id];
     if (!res || res.verdict === 'NEED_MORE_INFO' || !res.bestOrientation) {
-      anyNeedInfo = true;
-      reasons.push(`${prod.name}: missing or conflicting dimensions.`);
+      notReady.push(prod.name);
       continue;
     }
-    if (res.verdict === 'WONT_FIT') {
-      anyIndividualFail = true;
-      reasons.push(`${prod.name}: does not fit on its own (${res.verdictSubtitle}).`);
-    }
-    placed.push({ product: prod, evalResult: res.bestOrientation });
+    if (res.verdict === 'WONT_FIT') blocked.push(`${prod.name}: ${res.verdictSubtitle}`);
+    else if (res.verdict === 'TIGHT_FIT') tightAlone.push(`${prod.name} is tight on its own (${res.verdictSubtitle.replace(/^Tightest spot: /, '')})`);
+    // A failed soft check (e.g. it covers the water shutoff) also keeps "Together" from going green.
+    const softFail = res.bestOrientation.checks.find((c) => !c.hard && !c.passed);
+    if (softFail && res.verdict !== 'WONT_FIT') tightAlone.push(`${prod.name}: ${softFail.detail}`);
+    placed.push({ product: prod, result: res, evalResult: res.bestOrientation });
   }
 
-  if (anyNeedInfo) {
+  if (notReady.length > 0) {
     return {
       productIds: selected.map((p) => p.id),
       verdict: 'NEED_MORE_INFO',
       verdictTitle: VERDICT_COPY.NEED_MORE_INFO.title,
-      verdictSubtitle: 'Fill in the missing sizes for these items first.',
+      verdictSubtitle: `Finish ${notReady.join(' and ')} first, then they can be checked together.`,
       totalUsedWidthMm: 0,
       availableWidthMm: interiorW,
       remainingWidthMm: interiorW,
       collisions: [],
-      reasons,
+      reasons: notReady.map((n) => `${n}: needs more measurements.`),
     };
   }
 
-  const totalUsedWidthMm = placed.reduce(
-    (sum, item) => sum + item.evalResult.effectiveW,
-    0
-  );
+  // Each item may have more than one passing way in (e.g. turned sideways). Its own best
+  // pick ignores the neighbours, so try every combination of passing orientations and
+  // keep the one with no overlap and the widest gap between items.
+  const options = placed.map((pl) => {
+    const passing = pl.result.orientationsTested.filter((o) => o.allHardPassed);
+    return passing.length > 0 ? passing : [pl.evalResult];
+  });
+  const layoutScore = (combo: OrientationEvaluation[]) => {
+    let overlap = 0;
+    let minGap = Infinity;
+    for (let i = 0; i < combo.length; i++) {
+      for (let j = i + 1; j < combo.length; j++) {
+        const g = boxGap3D(combo[i]!.box, combo[j]!.box);
+        if (g < 0) overlap += -g;
+        else minGap = Math.min(minGap, g);
+      }
+    }
+    return { overlap, minGap };
+  };
+  let bestLayout = placed.map((pl) => pl.evalResult);
+  let bestScore = layoutScore(bestLayout);
+  const walk = (idx: number, acc: OrientationEvaluation[]) => {
+    if (idx === options.length) {
+      const sc = layoutScore(acc);
+      if (sc.overlap < bestScore.overlap - EPS || (Math.abs(sc.overlap - bestScore.overlap) <= EPS && sc.minGap > bestScore.minGap + EPS)) {
+        bestScore = sc;
+        bestLayout = [...acc];
+      }
+      return;
+    }
+    for (const o of options[idx]!) walk(idx + 1, [...acc, o]);
+  };
+  walk(0, []);
+  placed.forEach((pl, i) => {
+    pl.evalResult = bestLayout[i]!;
+  });
+
+  const totalUsedWidthMm = placed.reduce((sum, item) => sum + item.evalResult.effectiveW, 0);
   const remainingWidthMm = interiorW - totalUsedWidthMm;
 
-  // Check pairwise 3D box collisions between placed products
+  // Shared layout: every item stays where its own check put it (same box), so its
+  // slide-out path is the one already verified. Items only interfere if they overlap,
+  // or sit side by side with less than the wiggle-room gap between them.
   const collisions: ComboFitResult['collisions'] = [];
+  let minSideGap = Infinity;
+  let tightPair = '';
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {
       const a = placed[i]!;
       const b = placed[j]!;
-      const gap = boxGap3D(a.evalResult.box, b.evalResult.box);
+      const A = a.evalResult.box;
+      const B = b.evalResult.box;
+      const gap = boxGap3D(A, B);
       if (gap < 0) {
         const overlapMm = Math.abs(gap);
         collisions.push({
           productAId: a.product.id,
           productBId: b.product.id,
           overlapMm,
-          detail: `${a.product.name} overlaps ${b.product.name} by ${formatDimension(overlapMm, displayUnit)}`,
+          detail: `${a.product.name} and ${b.product.name} would sit on top of each other (${formatDimension(overlapMm, displayUnit)} overlap). Move one to the other side.`,
         });
+        continue;
+      }
+      const shareDepth = A.y1 < B.y2 && B.y1 < A.y2;
+      const shareHeight = A.z1 < B.z2 && B.z1 < A.z2;
+      if (shareDepth && shareHeight) {
+        const sideGap = Math.max(B.x1 - A.x2, A.x1 - B.x2);
+        if (sideGap < minSideGap) {
+          minSideGap = sideGap;
+          tightPair = `${a.product.name} and ${b.product.name}`;
+        }
       }
     }
   }
 
-  if (remainingWidthMm < 0) {
+  for (const b of blocked) reasons.push(b);
+  for (const col of collisions) reasons.push(col.detail);
+  if (remainingWidthMm < -EPS) {
     reasons.push(
-      `Combined width (${formatDimension(totalUsedWidthMm, displayUnit)}) exceeds interior width (${formatDimension(interiorW, displayUnit)}) by ${formatDimension(Math.abs(remainingWidthMm), displayUnit)}.`
+      `Together they are ${formatDimension(totalUsedWidthMm, displayUnit)} wide, ${formatDimension(Math.abs(remainingWidthMm), displayUnit)} more than the cabinet.`
     );
   }
-  for (const col of collisions) {
-    reasons.push(col.detail);
+  const gapTooSmall = Number.isFinite(minSideGap) && minSideGap < allowanceMm - EPS;
+  if (gapTooSmall) {
+    reasons.push(`Only ${formatDimension(minSideGap, displayUnit)} between ${tightPair}.`);
   }
+  for (const t of tightAlone) reasons.push(t);
 
   let verdict: VerdictCode;
-  if (anyIndividualFail || remainingWidthMm < -EPS || collisions.length > 0) {
+  if (blocked.length > 0 || collisions.length > 0 || remainingWidthMm < -EPS) {
     verdict = 'WONT_FIT';
-  } else if (remainingWidthMm < allowanceMm - EPS) {
+  } else if (tightAlone.length > 0 || gapTooSmall || remainingWidthMm < allowanceMm - EPS) {
     verdict = 'TIGHT_FIT';
   } else {
     verdict = 'LIKELY_FIT';
@@ -827,17 +1017,18 @@ export function evaluateComboFit(
       verdict === 'LIKELY_FIT'
         ? 'They fit together'
         : verdict === 'TIGHT_FIT'
-          ? 'They fit together — just'
+          ? 'Together, but tight'
           : "They won't fit together",
     verdictSubtitle:
       verdict === 'LIKELY_FIT'
         ? `${formatDimension(remainingWidthMm, displayUnit)} of width left over.`
         : verdict === 'TIGHT_FIT'
-          ? `Only ${formatDimension(remainingWidthMm, displayUnit)} of width left over.`
+          ? reasons[0] ?? `Only ${formatDimension(remainingWidthMm, displayUnit)} of width left over.`
           : reasons[0] ?? 'Selected items cannot be placed side by side.',
     totalUsedWidthMm,
     availableWidthMm: interiorW,
     remainingWidthMm,
+    layout: Object.fromEntries(placed.map((pl) => [pl.product.id, pl.evalResult])),
     collisions,
     reasons,
   };

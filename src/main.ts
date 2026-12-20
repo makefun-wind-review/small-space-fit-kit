@@ -32,6 +32,7 @@ import { exportDiagramPng, renderDiagramSvg } from './ui/diagramSvg';
 import { HELP_TOPICS, renderHelpButton, type HelpTopicId } from './ui/measureHelp';
 import { renderPrintCard } from './ui/printCard';
 import { icon } from './ui/icons';
+import { FEATURES } from './config';
 import { countSectionIssues, validateStateFields, type FieldErrorMap } from './ui/validation';
 
 let state: AppState = loadState();
@@ -387,7 +388,7 @@ function renderSpaceSection(): void {
   const badgeText =
     issueCount === 0
       ? 'Done'
-      : `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}`;
+      : `${issueCount} to fill in`;
 
   slot.innerHTML = `
     <button type="button" class="section-toggle" data-action="toggle-section" data-section="space" aria-expanded="${!collapsed}">
@@ -454,12 +455,15 @@ function renderObstaclesSection(): void {
   const issueCount = countSectionIssues(errors, 'obs.');
   const collapsed = collapsedSections.obstacles;
 
-  const badgeClass = issueCount > 0 ? 'warn' : obsCount > 0 ? 'ok' : '';
+  const confirmedNone = obsCount === 0 && !!state.space.noObstaclesConfirmed;
+  const badgeClass = issueCount > 0 || (obsCount === 0 && !confirmedNone) ? 'warn' : 'ok';
   const badgeText =
     issueCount > 0
-      ? `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}`
+      ? `${issueCount} ${issueCount === 1 ? 'to fill in' : 'to fill in'}`
       : obsCount === 0
-        ? 'Nothing yet'
+        ? confirmedNone
+          ? 'Nothing in the way'
+          : 'Not checked yet'
         : `${obsCount} added`;
 
   const emptyStateHtml = `
@@ -546,7 +550,11 @@ function renderObstaclesSection(): void {
     <div class="section-body" ${collapsed ? 'hidden' : ''}>
       ${
         obsCount === 0
-          ? emptyStateHtml
+          ? `${emptyStateHtml}
+            <label class="check-row confirm-none">
+              <input type="checkbox" data-action="toggle-no-obstacles" ${confirmedNone ? 'checked' : ''} />
+              <span><strong>Nothing in the way</strong> — I looked, there are no pipes, disposal or valves</span>
+            </label>`
           : `
             <div class="obs-add-bar">
               <button type="button" class="btn btn-sm" data-action="add-pipe">+ Pipe</button>
@@ -565,13 +573,14 @@ function renderProductsSection(): void {
   if (!slot) return;
 
   const { results, errors } = computeAllResults();
-  const issueCount = countSectionIssues(errors, 'prod.');
+  const issueCount =
+    countSectionIssues(errors, 'prod.') + state.products.filter((p) => p.sizeSource !== 'assembled').length;
   const collapsed = collapsedSections.products;
   const badgeClass = issueCount === 0 ? 'ok' : 'warn';
   const badgeText =
     issueCount === 0
       ? `${state.products.length} items`
-      : `${issueCount} ${issueCount === 1 ? 'missing' : 'missing'}`;
+      : `${issueCount} to fill in`;
 
   slot.innerHTML = `
     <button type="button" class="section-toggle" data-action="toggle-section" data-section="products" aria-expanded="${!collapsed}">
@@ -664,6 +673,16 @@ function renderProductCard(
       ${dimFields}
       ${lShapeFields}
 
+      <div class="field">
+        <label class="field-label">These sizes are…</label>
+        <select data-prod="${prod.id}" data-pselect="sizeSource" class="${prod.sizeSource === 'assembled' ? '' : 'input-invalid'}">
+          <option value="" ${!prod.sizeSource ? 'selected' : ''} disabled>Choose one</option>
+          <option value="assembled" ${prod.sizeSource === 'assembled' ? 'selected' : ''}>The built (assembled) size</option>
+          <option value="package" ${prod.sizeSource === 'package' ? 'selected' : ''}>The box / package size</option>
+          <option value="unsure" ${prod.sizeSource === 'unsure' ? 'selected' : ''}>Not sure — the listing shows different numbers</option>
+        </select>
+      </div>
+
       <div class="field-grid-2">
         <div class="field">
           <label class="field-label">Where it goes</label>
@@ -690,9 +709,13 @@ function renderProductCard(
         <label class="prod-toggle-label">
           <input type="checkbox" data-prod="${prod.id}" data-pbool="allowRotate90" ${prod.allowRotate90 ? 'checked' : ''} /> Can go in sideways
         </label>
-        <label class="prod-toggle-label prod-toggle-combo">
+        ${
+          FEATURES.together
+            ? `<label class="prod-toggle-label prod-toggle-combo">
           <input type="checkbox" data-prod="${prod.id}" data-pbool="includeInCombo" ${prod.includeInCombo ? 'checked' : ''} /> Check with the others
-        </label>
+        </label>`
+            : ''
+        }
       </div>
 
       <hr class="prod-divider" />
@@ -727,6 +750,7 @@ function renderProductVerdictBlock(res: ProductFitResult): string {
     ...res.decoderIssues.map((i) => i.message),
     ...res.warnings,
   ]
+    .filter((w, i, all) => w !== res.verdictSubtitle && all.indexOf(w) === i)
     .map((w) => `<div class="warning-note">${esc(w)}</div>`)
     .join('');
 
@@ -734,6 +758,11 @@ function renderProductVerdictBlock(res: ProductFitResult): string {
     <div>
       <span class="verdict-pill ${res.verdict}"><span class="v-ico">${vIcon}</span> ${esc(res.verdictTitle)}</span>
       <p class="verdict-sub">${esc(res.verdictSubtitle)}</p>
+      ${
+        res.missing && res.missing.length > 3
+          ? `<ul class="missing-list">${res.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`
+          : ''
+      }
       ${warningsHtml}
       ${checksHtml}
     </div>
@@ -752,7 +781,7 @@ function renderComboBanner(combo: ReturnType<typeof evaluateComboFit>): string {
         <div class="combo-sub">${esc(combo.verdictSubtitle)}</div>
       </div>
       ${
-        combo.productIds.length >= 2 && combo.availableWidthMm > 0
+        combo.verdict !== 'NEED_MORE_INFO' && combo.productIds.length >= 2 && combo.availableWidthMm > 0
           ? `<div class="combo-metrics">
                <div>Taken: <strong>${usedStr}</strong> / ${availStr}</div>
                <div>Left over: <strong>${remStr}</strong></div>
@@ -792,26 +821,31 @@ function updateInlineFieldErrors(errors: FieldErrorMap): void {
   if (badgeSpace) {
     badgeSpace.className = `section-badge ${spaceIssues === 0 ? 'ok' : 'warn'}`;
     badgeSpace.textContent =
-      spaceIssues === 0 ? 'Done' : `${spaceIssues} ${spaceIssues === 1 ? 'issue' : 'issues'}`;
+      spaceIssues === 0 ? 'Done' : `${spaceIssues} to fill in`;
   }
 
   const obsIssues = countSectionIssues(errors, 'obs.');
   const badgeObs = document.getElementById('badge-obstacles');
   if (badgeObs) {
-    badgeObs.className = `section-badge ${obsIssues > 0 ? 'warn' : state.space.obstacles.length > 0 ? 'ok' : ''}`;
+    const none = state.space.obstacles.length === 0;
+    const confirmed = none && !!state.space.noObstaclesConfirmed;
+    badgeObs.className = `section-badge ${obsIssues > 0 || (none && !confirmed) ? 'warn' : 'ok'}`;
     badgeObs.textContent =
       obsIssues > 0
-        ? `${obsIssues} ${obsIssues === 1 ? 'issue' : 'issues'}`
-        : state.space.obstacles.length === 0
-          ? 'Nothing yet'
+        ? `${obsIssues} to fill in`
+        : none
+          ? confirmed
+            ? 'Nothing in the way'
+            : 'Not checked yet'
           : `${state.space.obstacles.length} added`;
   }
 
   const prodIssues = countSectionIssues(errors, 'prod.');
   const badgeProd = document.getElementById('badge-products');
   if (badgeProd) {
-    badgeProd.className = `section-badge ${prodIssues === 0 ? 'ok' : 'warn'}`;
-    badgeProd.textContent = prodIssues === 0 ? `${state.products.length} items` : `${prodIssues} missing`;
+    const prodTodo = prodIssues + state.products.filter((p) => p.sizeSource !== 'assembled').length;
+    badgeProd.className = `section-badge ${prodTodo === 0 ? 'ok' : 'warn'}`;
+    badgeProd.textContent = prodTodo === 0 ? `${state.products.length} items` : `${prodTodo} to fill in`;
   }
 }
 
@@ -835,7 +869,8 @@ function renderResultsAndDiagram(): void {
   updateInlineFieldErrors(errors);
 
   const dmodeSlot = document.getElementById('dmode-slot');
-  if (dmodeSlot) {
+  if (dmodeSlot && !FEATURES.together) dmodeSlot.innerHTML = '';
+  else if (dmodeSlot) {
     dmodeSlot.innerHTML = `
       <button type="button" data-action="set-dmode" data-dmode="combo" aria-pressed="${diagramMode === 'combo'}">Together</button>
       <button type="button" data-action="set-dmode" data-dmode="selected" aria-pressed="${diagramMode === 'selected'}">One at a time</button>
@@ -847,8 +882,9 @@ function renderResultsAndDiagram(): void {
     products: state.products,
     results,
     displayUnit: state.displayUnit,
-    mode: diagramMode,
+    mode: FEATURES.together ? diagramMode : 'selected',
     selectedProductId: state.selectedProductId,
+    comboLayout: combo.layout,
     highlightedObstacleId,
   });
 
@@ -863,15 +899,16 @@ function renderResultsAndDiagram(): void {
         products: state.products,
         results,
         displayUnit: state.displayUnit,
-        mode: diagramMode,
+        mode: FEATURES.together ? diagramMode : 'selected',
         selectedProductId: state.selectedProductId,
+    comboLayout: combo.layout,
         highlightedObstacleId,
         idPrefix: 'modal',
       });
   }
 
   const comboSlot = document.getElementById('combo-slot');
-  if (comboSlot) comboSlot.innerHTML = renderComboBanner(combo);
+  if (comboSlot) comboSlot.innerHTML = FEATURES.together ? renderComboBanner(combo) : '';
 
   for (const prod of state.products) {
     const resEl = document.getElementById(`result-${prod.id}`);
@@ -884,7 +921,7 @@ function renderResultsAndDiagram(): void {
     const selProd = state.products.find((p) => p.id === state.selectedProductId) ?? state.products[0];
     const selTag = selProd.id === 'prod_a' ? 'A' : selProd.id === 'prod_b' ? 'B' : 'C';
     const selRes = results[selProd.id]!;
-    const summaryText = `${selTag}: ${selRes.verdictTitle} · ${combo.verdictTitle}`;
+    const summaryText = FEATURES.together ? `${selTag}: ${selRes.verdictTitle} · ${combo.verdictTitle}` : `${selTag}: ${selRes.verdictTitle}`;
     mobileBar.innerHTML = `
       <span class="mobile-bar-summary">${esc(summaryText)}</span>
       <div class="mobile-bar-actions">
@@ -1049,6 +1086,9 @@ function attachDelegatedEvents(root: HTMLElement): void {
         includeInCombo: true,
       };
       state.products[2].includeInCombo = false;
+      state.products[0].sizeSource = 'assembled';
+      state.products[1].sizeSource = 'assembled';
+      state.products[2].sizeSource = 'assembled';
       showOnboarding = false;
       persist();
       renderAllSections();
@@ -1254,6 +1294,13 @@ function attachDelegatedEvents(root: HTMLElement): void {
       return;
     }
 
+    if (el.dataset.action === 'toggle-no-obstacles') {
+      state.space.noObstaclesConfirmed = (el as HTMLInputElement).checked;
+      renderObstaclesSection();
+      renderResultsAndDiagram();
+      return;
+    }
+
     if (el.dataset.action === 'toggle-no-drill') {
       state.space.noDrillOnly = (el as HTMLInputElement).checked;
       renderResultsAndDiagram();
@@ -1280,6 +1327,10 @@ function attachDelegatedEvents(root: HTMLElement): void {
         renderProductsSection();
         renderResultsAndDiagram();
         return;
+      }
+      if (key === 'sizeSource') {
+        prod.sizeSource = (el.value || undefined) as ProductSpec['sizeSource'];
+        el.classList.toggle('input-invalid', prod.sizeSource !== 'assembled');
       }
       if (key === 'placement') prod.placement = el.value as PlacementZone;
       if (key === 'mount') prod.mount = el.value as MountType;

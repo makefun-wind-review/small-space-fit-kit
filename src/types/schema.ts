@@ -107,8 +107,16 @@ export interface SpaceSpec {
   };
   openings: SpaceOpening[];
   obstacles: SpaceObstacle[];
+  /**
+   * The user has looked and confirmed there is nothing in the way.
+   * An empty obstacle list without this flag means "not checked yet", not "no pipes".
+   */
+  noObstaclesConfirmed?: boolean;
   noDrillOnly: boolean;
 }
+
+/** Where the W/D/H numbers came from. Only 'assembled' is trusted for a verdict. */
+export type SizeSource = 'assembled' | 'package' | 'unsure';
 
 export interface ProductSpec {
   id: string;
@@ -139,6 +147,8 @@ export interface ProductSpec {
   allowRotate90: boolean;
   /** Include this item in simultaneous Combo Fit check */
   includeInCombo: boolean;
+  /** Whether the entered sizes are the assembled size, the box size, or the listing disagrees with itself */
+  sizeSource?: SizeSource;
 }
 
 export interface AllowancePreset {
@@ -164,7 +174,8 @@ export interface DecoderIssue {
     | 'MISSING_REQUIRED_DIM'
     | 'SUSPECTED_PACKAGE_DIM'
     | 'INVALID_L_SHAPE'
-    | 'INVALID_EXPANDABLE_RANGE';
+    | 'INVALID_EXPANDABLE_RANGE'
+    | 'SIZE_SOURCE_UNCONFIRMED';
   field: string;
   message: string;
 }
@@ -207,6 +218,8 @@ export interface ProductFitResult {
   bestOrientation: OrientationEvaluation | null;
   orientationsTested: OrientationEvaluation[];
   warnings: string[];
+  /** Plain-language names of measurements that must be filled in before a verdict is given */
+  missing?: string[];
   marginsSummary: {
     widthMm: number | null;
     depthMm: number | null;
@@ -224,6 +237,8 @@ export interface ComboFitResult {
   totalUsedWidthMm: number;
   availableWidthMm: number;
   remainingWidthMm: number;
+  /** The orientation each item takes in the shared layout (may differ from its solo best) */
+  layout?: Record<string, OrientationEvaluation>;
   collisions: Array<{
     productAId: string;
     productBId: string;

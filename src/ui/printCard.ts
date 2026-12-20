@@ -5,6 +5,7 @@ import type {
   ProductFitResult,
 } from '../types/schema';
 import { renderDiagramSvg } from './diagramSvg';
+import { FEATURES } from '../config';
 
 function esc(str: string): string {
   return str
@@ -26,8 +27,9 @@ export function renderPrintCard(
     products,
     results,
     displayUnit,
-    mode: combo.productIds.length >= 2 ? 'combo' : 'selected',
+    mode: FEATURES.together && combo.productIds.length >= 2 ? 'combo' : 'selected',
     selectedProductId: state.selectedProductId,
+    comboLayout: combo.layout,
     idPrefix: 'print',
   });
 
@@ -87,9 +89,13 @@ export function renderPrintCard(
         <tbody>${rows}</tbody>
       </table>
 
-      <div class="print-combo">
+      ${
+        FEATURES.together
+          ? `<div class="print-combo">
         <strong>Together:</strong> ${esc(combo.verdictTitle)}. ${esc(combo.verdictSubtitle)}
-      </div>
+      </div>`
+          : ''
+      }
 
       <div class="print-checklist">
         <strong>Before you buy:</strong>
