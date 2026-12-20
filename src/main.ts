@@ -854,7 +854,17 @@ function renderResultsAndDiagram(): void {
 
   if (diagramModalOpen) {
     const modalSlot = document.getElementById('modal-diagram-slot');
-    if (modalSlot) modalSlot.innerHTML = svgMarkup;
+    if (modalSlot)
+      modalSlot.innerHTML = renderDiagramSvg({
+        space: state.space,
+        products: state.products,
+        results,
+        displayUnit: state.displayUnit,
+        mode: diagramMode,
+        selectedProductId: state.selectedProductId,
+        highlightedObstacleId,
+        idPrefix: 'modal',
+      });
   }
 
   const comboSlot = document.getElementById('combo-slot');

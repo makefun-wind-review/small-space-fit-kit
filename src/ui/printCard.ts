@@ -28,6 +28,7 @@ export function renderPrintCard(
     displayUnit,
     mode: combo.productIds.length >= 2 ? 'combo' : 'selected',
     selectedProductId: state.selectedProductId,
+    idPrefix: 'print',
   });
 
   const rows = products
