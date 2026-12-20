@@ -1,0 +1,258 @@
+import type {
+  AppState,
+  ProductSpec,
+  SpaceSpec,
+} from '../types/schema';
+import { getDefaultAllowance, makeMeasurement } from './units';
+
+const mIn = (v: number | null) => makeMeasurement(v, 'in');
+
+export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
+  under_sink_30: () => ({
+    id: 'under_sink_30',
+    name: '30" Kitchen Under-Sink (Off-Center Pipe + Disposal)',
+    category: 'under_sink',
+    interior: { w: mIn(28.5), d: mIn(21), h: mIn(24) },
+    openings: [
+      {
+        id: 'front',
+        label: 'Front Cabinet Door',
+        doorType: 'double',
+        openingW: mIn(26.5),
+        openingH: mIn(22),
+        hingeLeft: mIn(0.75),
+        hingeRight: mIn(0.75),
+        hasCenterStile: false,
+        stileW: mIn(0),
+        doorIntrusion: mIn(0.75),
+        maxOpenAngle: 95,
+      },
+    ],
+    obstacles: [
+      {
+        kind: 'pipe',
+        id: 'pipe_1',
+        label: 'Main P-Trap Pipe',
+        xFromLeft: mIn(15),
+        yFromBack: mIn(7),
+        diameter: mIn(2.5),
+        lowestH: mIn(13),
+      },
+      {
+        kind: 'disposal',
+        id: 'disp_1',
+        label: 'Garbage Disposal',
+        xFromLeft: mIn(11.5),
+        yFromBack: mIn(4),
+        width: mIn(7.5),
+        depth: mIn(7.5),
+        bottomH: mIn(14),
+      },
+      {
+        kind: 'valve',
+        id: 'valve_1',
+        label: 'Hot/Cold Shutoff Valves',
+        x: mIn(14),
+        y: mIn(2),
+        h: mIn(10),
+        r: mIn(2),
+      },
+    ],
+    noDrillOnly: true,
+  }),
+
+  under_sink_36_double: () => ({
+    id: 'under_sink_36_double',
+    name: '36" Double-Door Under-Sink (Center Stile)',
+    category: 'under_sink',
+    interior: { w: mIn(34.5), d: mIn(22), h: mIn(24) },
+    openings: [
+      {
+        id: 'front',
+        label: 'Double Door w/ Center Stile',
+        doorType: 'double',
+        openingW: mIn(32),
+        openingH: mIn(21.5),
+        hingeLeft: mIn(1),
+        hingeRight: mIn(1),
+        hasCenterStile: true,
+        stileW: mIn(2.5),
+        doorIntrusion: mIn(1),
+        maxOpenAngle: 90,
+      },
+    ],
+    obstacles: [
+      {
+        kind: 'pipe',
+        id: 'pipe_1',
+        label: 'Center Drain Pipe',
+        xFromLeft: mIn(17.25),
+        yFromBack: mIn(7),
+        diameter: mIn(2.5),
+        lowestH: mIn(12.5),
+      },
+      {
+        kind: 'valve',
+        id: 'valve_1',
+        label: 'Shutoff Valves',
+        x: mIn(16),
+        y: mIn(2),
+        h: mIn(9),
+        r: mIn(2),
+      },
+    ],
+    noDrillOnly: true,
+  }),
+
+  bathroom_vanity_24: () => ({
+    id: 'bathroom_vanity_24',
+    name: '24" Bathroom Vanity',
+    category: 'bathroom_vanity',
+    interior: { w: mIn(22.5), d: mIn(17.5), h: mIn(20) },
+    openings: [
+      {
+        id: 'front',
+        label: 'Vanity Door',
+        doorType: 'double',
+        openingW: mIn(20.5),
+        openingH: mIn(18.5),
+        hingeLeft: mIn(0.75),
+        hingeRight: mIn(0.75),
+        hasCenterStile: false,
+        stileW: mIn(0),
+        doorIntrusion: mIn(0.75),
+        maxOpenAngle: 95,
+      },
+    ],
+    obstacles: [
+      {
+        kind: 'pipe',
+        id: 'pipe_1',
+        label: 'Vanity P-Trap',
+        xFromLeft: mIn(11.25),
+        yFromBack: mIn(6),
+        diameter: mIn(2.25),
+        lowestH: mIn(11),
+      },
+      {
+        kind: 'valve',
+        id: 'valve_1',
+        label: 'Shutoff Valves',
+        x: mIn(11.25),
+        y: mIn(1.5),
+        h: mIn(8),
+        r: mIn(1.75),
+      },
+    ],
+    noDrillOnly: true,
+  }),
+
+  closet_shelf: () => ({
+    id: 'closet_shelf',
+    name: '36" Closet / Linen Shelf',
+    category: 'closet',
+    interior: { w: mIn(35.5), d: mIn(16), h: mIn(14) },
+    openings: [
+      {
+        id: 'front',
+        label: 'Closet Door Frame',
+        doorType: 'none',
+        openingW: mIn(33),
+        openingH: mIn(13.5),
+        hingeLeft: mIn(0),
+        hingeRight: mIn(0),
+        hasCenterStile: false,
+        stileW: mIn(0),
+        doorIntrusion: mIn(0),
+      },
+    ],
+    obstacles: [],
+    noDrillOnly: true,
+  }),
+
+  narrow_gap: () => ({
+    id: 'narrow_gap',
+    name: '8" Narrow Gap (Fridge / Washer Side)',
+    category: 'narrow_gap',
+    interior: { w: mIn(8.25), d: mIn(24), h: mIn(34) },
+    openings: [
+      {
+        id: 'front',
+        label: 'Gap Entry',
+        doorType: 'none',
+        openingW: mIn(8),
+        openingH: mIn(34),
+        hingeLeft: mIn(0),
+        hingeRight: mIn(0),
+        hasCenterStile: false,
+        stileW: mIn(0),
+        doorIntrusion: mIn(0),
+      },
+    ],
+    obstacles: [],
+    noDrillOnly: true,
+  }),
+};
+
+export function createDefaultProducts(): [ProductSpec, ProductSpec, ProductSpec] {
+  return [
+    {
+      id: 'prod_a',
+      name: 'Option A — L-Shaped 2-Tier Pull-Out',
+      price: 39.99,
+      productType: 'l_shaped',
+      w: mIn(10.6),
+      d: mIn(15.5),
+      h: mIn(15.2),
+      topTierW: mIn(5.5),
+      tierSplitH: mIn(10),
+      topTierX: 'left',
+      isPullOut: true,
+      pullOutTravel: mIn(10),
+      mount: 'freestanding',
+      placement: 'left',
+      allowRotate90: false,
+      includeInCombo: true,
+    },
+    {
+      id: 'prod_b',
+      name: 'Option B — Clear Storage Bin',
+      price: 18.99,
+      productType: 'bin',
+      w: mIn(9.5),
+      d: mIn(14),
+      h: mIn(6),
+      isPullOut: false,
+      mount: 'freestanding',
+      placement: 'right',
+      allowRotate90: true,
+      includeInCombo: true,
+    },
+    {
+      id: 'prod_c',
+      name: 'Option C — 10" Lazy Susan Turntable',
+      price: 14.99,
+      productType: 'lazy_susan',
+      w: mIn(10),
+      d: mIn(10),
+      h: mIn(3.5),
+      isPullOut: false,
+      mount: 'freestanding',
+      placement: 'right',
+      allowRotate90: false,
+      includeInCombo: false,
+    },
+  ];
+}
+
+export function createDefaultState(): AppState {
+  return {
+    version: 1,
+    displayUnit: 'in',
+    allowance: getDefaultAllowance('in'),
+    paperSize: 'letter',
+    selectedProductId: 'prod_a',
+    space: SPACE_PRESETS.under_sink_30!(),
+    products: createDefaultProducts(),
+  };
+}

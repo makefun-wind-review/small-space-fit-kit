@@ -1,0 +1,5 @@
+node_modules/
+dist-singlefile/
+dist-web/
+.DS_Store
+*.log
