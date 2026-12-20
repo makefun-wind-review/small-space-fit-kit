@@ -31,6 +31,7 @@ import type {
 import { exportDiagramPng, renderDiagramSvg } from './ui/diagramSvg';
 import { HELP_TOPICS, renderHelpButton, type HelpTopicId } from './ui/measureHelp';
 import { renderPrintCard } from './ui/printCard';
+import { icon } from './ui/icons';
 import { countSectionIssues, validateStateFields, type FieldErrorMap } from './ui/validation';
 
 let state: AppState = loadState();
@@ -49,19 +50,19 @@ const collapsedSections: Record<'space' | 'obstacles' | 'products', boolean> = {
 };
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  bin: 'Storage Bin',
-  lazy_susan: 'Lazy Susan (Round)',
-  stackable_drawer: 'Stackable Drawer',
-  expandable_shelf: 'Expandable Shelf',
-  multi_tier_shelf: 'Multi-Tier Shelf',
-  l_shaped: 'L-Shaped Shelf',
+  bin: 'Bin or basket',
+  lazy_susan: 'Turntable (round)',
+  stackable_drawer: 'Stacking drawer',
+  expandable_shelf: 'Expandable shelf',
+  multi_tier_shelf: 'Shelf with tiers',
+  l_shaped: 'L-shaped shelf',
 };
 
 const VERDICT_ICON: Record<VerdictCode, string> = {
-  LIKELY_FIT: '✓',
-  TIGHT_FIT: '!',
-  WONT_FIT: '✕',
-  NEED_MORE_INFO: '?',
+  LIKELY_FIT: icon('check', 15),
+  TIGHT_FIT: icon('alert', 15),
+  WONT_FIT: icon('x', 15),
+  NEED_MORE_INFO: icon('help', 15),
 };
 
 function esc(s: string): string {
@@ -209,7 +210,7 @@ function mountShell(): void {
 
         <div class="card">
           <div class="preview-head">
-            <h2 class="preview-title">Live Fit Diagram (Front &amp; Top)</h2>
+            <h2 class="preview-title">Your cabinet, to scale</h2>
             <div class="segmented" role="group" aria-label="Diagram view mode" id="dmode-slot"></div>
           </div>
 
@@ -217,17 +218,17 @@ function mountShell(): void {
 
           <div class="preview-actions">
             <div class="preview-actions-group">
-              <button type="button" class="btn" data-action="export-png">Export Diagram PNG</button>
+              <button type="button" class="btn" data-action="export-png">${icon('image')} Save as image</button>
               <select class="select-control" id="paper-select-desktop" data-action="paper-size" aria-label="Print paper size">
                 <option value="letter">US Letter</option>
                 <option value="a4">A4</option>
               </select>
             </div>
-            <button type="button" class="btn btn-primary" data-action="print-card">Print Shopping Card</button>
+            <button type="button" class="btn btn-primary" data-action="print-card">${icon('print')} Print shopping list</button>
           </div>
 
           <div class="disclaimer-box">
-            <strong>Estimates only:</strong> Fit verdicts use conservative rectangular clearance rules and cannot detect curved sink basins, angled door swings under 90°, or irregular pipe bends. Always verify assembled dimensions and re-measure tight spots before buying.
+            <strong>This is an estimate.</strong> It treats everything as boxes, so curved sink bowls, bendy pipes and doors that don’t open all the way aren’t counted. If it says tight, measure again.
           </div>
         </div>
       </aside>
@@ -238,13 +239,13 @@ function mountShell(): void {
     <div class="diagram-modal" id="diagram-modal" hidden role="dialog" aria-modal="true" aria-label="Full-screen fit diagram">
       <div class="diagram-modal-card">
         <div class="diagram-modal-head">
-          <h2 class="preview-title">Live Fit Diagram</h2>
-          <button type="button" class="btn btn-sm" data-action="close-diagram-modal" aria-label="Close diagram">Close ✕</button>
+          <h2 class="preview-title">Your cabinet, to scale</h2>
+          <button type="button" class="btn btn-sm" data-action="close-diagram-modal" aria-label="Close diagram">Close</button>
         </div>
         <div class="diagram-wrap" id="modal-diagram-slot"></div>
         <div class="preview-actions">
-          <button type="button" class="btn" data-action="export-png">Export PNG</button>
-          <button type="button" class="btn btn-primary" data-action="print-card">Print Card</button>
+          <button type="button" class="btn" data-action="export-png">${icon('image')} Save image</button>
+          <button type="button" class="btn btn-primary" data-action="print-card">Print list</button>
         </div>
       </div>
     </div>
@@ -296,17 +297,18 @@ function renderToolbar(): void {
     <div class="topbar-inner">
       <div>
         <h1 class="brand-title">Small Space Fit Kit</h1>
-        <p class="brand-sub">Measure once. Compare options. Buy with confidence.</p>
+        <p class="brand-sub">Check it fits before you buy it.</p>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-desktop">
           <select class="select-control" data-action="change-preset" aria-label="Choose space preset">${presetOptions}</select>
 
-          <div class="segmented" role="group" aria-label="Safety buffer">${allowButtons}</div>
+          <span class="toolbar-label">Wiggle room</span>
+          <div class="segmented" role="group" aria-label="Wiggle room">${allowButtons}</div>
 
-          <button type="button" class="btn" data-action="save-json">Save Measurements</button>
-          <button type="button" class="btn" data-action="load-json">Load Saved</button>
+          <button type="button" class="btn" data-action="save-json">Save my measurements</button>
+          <button type="button" class="btn" data-action="load-json">Open a saved file</button>
         </div>
 
         <div class="segmented" role="group" aria-label="Display units">
@@ -315,26 +317,26 @@ function renderToolbar(): void {
         </div>
 
         <div class="mobile-menu-wrap">
-          <button type="button" class="btn" data-action="toggle-mobile-menu" aria-expanded="${mobileMenuOpen}" aria-label="More options">⋯</button>
+          <button type="button" class="btn" data-action="toggle-mobile-menu" aria-expanded="${mobileMenuOpen}" aria-label="More options">${icon('dots', 18)}</button>
           <div class="mobile-menu-pop" id="mobile-menu-pop" ${mobileMenuOpen ? '' : 'hidden'}>
             <div class="mobile-menu-group">
-              <span class="mobile-menu-label">Space Preset</span>
+              <span class="mobile-menu-label">Start from</span>
               <select class="select-control" data-action="change-preset" aria-label="Choose space preset">${presetOptions}</select>
             </div>
             <div class="mobile-menu-group">
-              <span class="mobile-menu-label">Safety Buffer</span>
-              <div class="segmented" role="group" aria-label="Safety buffer">${allowButtons}</div>
+              <span class="mobile-menu-label">Wiggle room</span>
+              <div class="segmented" role="group" aria-label="Wiggle room">${allowButtons}</div>
             </div>
             <div class="mobile-menu-group">
-              <span class="mobile-menu-label">Print Paper Size</span>
+              <span class="mobile-menu-label">Paper size</span>
               <select class="select-control" data-action="paper-size" aria-label="Print paper size">
                 <option value="letter" ${state.paperSize === 'letter' ? 'selected' : ''}>US Letter</option>
                 <option value="a4" ${state.paperSize === 'a4' ? 'selected' : ''}>A4</option>
               </select>
             </div>
             <div class="mobile-menu-actions">
-              <button type="button" class="btn" data-action="save-json">Save (.json)</button>
-              <button type="button" class="btn" data-action="load-json">Load (.json)</button>
+              <button type="button" class="btn" data-action="save-json">Save my measurements</button>
+              <button type="button" class="btn" data-action="load-json">Open a saved file</button>
             </div>
           </div>
         </div>
@@ -356,15 +358,15 @@ function renderOnboarding(): void {
   slot.innerHTML = `
     <div class="onboarding-banner">
       <div class="onboarding-steps">
-        <span class="step-chip"><span class="step-num">1</span> Measure space</span>
-        <span class="step-arrow" aria-hidden="true">→</span>
-        <span class="step-chip"><span class="step-num">2</span> Add up to 3 items</span>
-        <span class="step-arrow" aria-hidden="true">→</span>
-        <span class="step-chip"><span class="step-num">3</span> Check fit &amp; print</span>
+        <span class="step-chip"><span class="step-num">1</span> Measure your cabinet</span>
+        <span class="step-arrow">${icon('arrowRight', 14)}</span>
+        <span class="step-chip"><span class="step-num">2</span> Add what you want to buy</span>
+        <span class="step-arrow">${icon('arrowRight', 14)}</span>
+        <span class="step-chip"><span class="step-num">3</span> See what fits</span>
       </div>
       <div class="onboarding-actions">
-        <button type="button" class="btn" data-action="try-demo">Try 24" Vanity Demo</button>
-        <button type="button" class="btn btn-primary" data-action="dismiss-onboarding">Start My Own</button>
+        <button type="button" class="btn" data-action="try-demo">Show me an example</button>
+        <button type="button" class="btn" data-action="dismiss-onboarding">Measure my own</button>
       </div>
     </div>
   `;
@@ -384,59 +386,59 @@ function renderSpaceSection(): void {
   const badgeClass = issueCount === 0 ? 'ok' : 'warn';
   const badgeText =
     issueCount === 0
-      ? '✓ Complete'
+      ? 'Done'
       : `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}`;
 
   slot.innerHTML = `
     <button type="button" class="section-toggle" data-action="toggle-section" data-section="space" aria-expanded="${!collapsed}">
       <span class="section-title-group">
         <span class="section-num">1</span>
-        <h2 class="section-heading">Space &amp; Door</h2>
+        <h2 class="section-heading">Your cabinet</h2>
       </span>
       <span class="section-meta">
         <span class="section-badge ${badgeClass}" id="badge-space">${badgeText}</span>
-        <span class="section-chevron" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+        <span class="section-chevron" aria-hidden="true">${collapsed ? icon('chevronRight') : icon('chevronDown')}</span>
       </span>
     </button>
 
     <div class="section-body" ${collapsed ? 'hidden' : ''}>
-      <div class="sub-heading">Interior Box</div>
+      <div class="sub-heading">Inside the cabinet</div>
       <div class="field-grid-3">
         ${renderUnitField({ label: 'Width', value: formatInputValue(state.space.interior.w, u), unit: u, errorKey: 'interior.w', errors, attrs: 'data-space="interior.w"' })}
         ${renderUnitField({ label: 'Depth', value: formatInputValue(state.space.interior.d, u), unit: u, errorKey: 'interior.d', errors, attrs: 'data-space="interior.d"' })}
         ${renderUnitField({ label: 'Height', value: formatInputValue(state.space.interior.h, u), unit: u, errorKey: 'interior.h', errors, attrs: 'data-space="interior.h"' })}
       </div>
 
-      <div class="sub-heading">Door / Frame Opening ${renderHelpButton('opening', 'Door Opening')}</div>
+      <div class="sub-heading">The door opening ${renderHelpButton('opening', 'the door opening')}</div>
       <div class="field-grid-2">
         <div class="field">
-          <label class="field-label">Door Type</label>
+          <label class="field-label">Doors</label>
           <select data-action="door-type">
-            <option value="none" ${op.doorType === 'none' ? 'selected' : ''}>Open / No Door</option>
-            <option value="single" ${op.doorType === 'single' ? 'selected' : ''}>Single Door</option>
-            <option value="double" ${op.doorType === 'double' ? 'selected' : ''}>Double Doors</option>
+            <option value="none" ${op.doorType === 'none' ? 'selected' : ''}>No door</option>
+            <option value="single" ${op.doorType === 'single' ? 'selected' : ''}>One door</option>
+            <option value="double" ${op.doorType === 'double' ? 'selected' : ''}>Two doors</option>
           </select>
         </div>
-        ${renderUnitField({ label: 'Door Swing Intrusion', value: formatInputValue(op.doorIntrusion, u), unit: u, errorKey: 'opening.doorIntrusion', errors, attrs: 'data-opening="doorIntrusion"', helpTopic: 'doorIntrusion' })}
-        ${renderUnitField({ label: 'Opening Width', value: formatInputValue(op.openingW, u), unit: u, errorKey: 'opening.openingW', errors, attrs: 'data-opening="openingW"' })}
-        ${renderUnitField({ label: 'Opening Height', value: formatInputValue(op.openingH, u), unit: u, errorKey: 'opening.openingH', errors, attrs: 'data-opening="openingH"' })}
-        ${renderUnitField({ label: 'Left Hinge Depth', value: formatInputValue(op.hingeLeft, u), unit: u, errorKey: 'opening.hingeLeft', errors, attrs: 'data-opening="hingeLeft"', helpTopic: 'hingeDepth' })}
-        ${renderUnitField({ label: 'Right Hinge Depth', value: formatInputValue(op.hingeRight, u), unit: u, errorKey: 'opening.hingeRight', errors, attrs: 'data-opening="hingeRight"' })}
+        ${renderUnitField({ label: 'Door sticks in by', value: formatInputValue(op.doorIntrusion, u), unit: u, errorKey: 'opening.doorIntrusion', errors, attrs: 'data-opening="doorIntrusion"', helpTopic: 'doorIntrusion' })}
+        ${renderUnitField({ label: 'Opening width', value: formatInputValue(op.openingW, u), unit: u, errorKey: 'opening.openingW', errors, attrs: 'data-opening="openingW"' })}
+        ${renderUnitField({ label: 'Opening height', value: formatInputValue(op.openingH, u), unit: u, errorKey: 'opening.openingH', errors, attrs: 'data-opening="openingH"' })}
+        ${renderUnitField({ label: 'Left hinge sticks out', value: formatInputValue(op.hingeLeft, u), unit: u, errorKey: 'opening.hingeLeft', errors, attrs: 'data-opening="hingeLeft"', helpTopic: 'hingeDepth' })}
+        ${renderUnitField({ label: 'Right hinge sticks out', value: formatInputValue(op.hingeRight, u), unit: u, errorKey: 'opening.hingeRight', errors, attrs: 'data-opening="hingeRight"' })}
       </div>
 
       <label class="check-row">
         <input type="checkbox" data-action="toggle-center-stile" ${op.hasCenterStile ? 'checked' : ''} />
-        Has center divider post (center stile)
+        There’s a post between the two doors
       </label>
       ${
         op.hasCenterStile
-          ? `<div class="field-grid-2 mt-2">${renderUnitField({ label: 'Center Stile Width', value: formatInputValue(op.stileW, u), unit: u, errorKey: 'opening.stileW', errors, attrs: 'data-opening="stileW"' })}</div>`
+          ? `<div class="field-grid-2 mt-2">${renderUnitField({ label: 'Middle post width', value: formatInputValue(op.stileW, u), unit: u, errorKey: 'opening.stileW', errors, attrs: 'data-opening="stileW"' })}</div>`
           : ''
       }
 
       <label class="check-row">
         <input type="checkbox" data-action="toggle-no-drill" ${state.space.noDrillOnly ? 'checked' : ''} />
-        <strong>Renter mode:</strong> no-drill organizers only
+        <strong>I rent</strong> — skip anything that needs drilling
       </label>
     </div>
   `;
@@ -457,25 +459,25 @@ function renderObstaclesSection(): void {
     issueCount > 0
       ? `${issueCount} ${issueCount === 1 ? 'issue' : 'issues'}`
       : obsCount === 0
-        ? 'None'
+        ? 'Nothing yet'
         : `${obsCount} added`;
 
   const emptyStateHtml = `
     <div class="obs-empty-grid">
       <button type="button" class="obs-empty-btn" data-action="add-pipe">
-        <span aria-hidden="true">┃</span>
+        ${icon('pipe', 22)}
         <span class="obs-empty-title">+ Pipe</span>
-        <span class="obs-empty-desc">Drain &amp; P-trap</span>
+        <span class="obs-empty-desc">The curved drain</span>
       </button>
       <button type="button" class="obs-empty-btn" data-action="add-disposal">
-        <span aria-hidden="true">▣</span>
+        ${icon('disposal', 22)}
         <span class="obs-empty-title">+ Disposal</span>
-        <span class="obs-empty-desc">Under-sink motor</span>
+        <span class="obs-empty-desc">Box under the drain</span>
       </button>
       <button type="button" class="obs-empty-btn" data-action="add-valve">
-        <span aria-hidden="true">◎</span>
+        ${icon('valve', 22)}
         <span class="obs-empty-title">+ Valve</span>
-        <span class="obs-empty-desc">Shutoff access</span>
+        <span class="obs-empty-desc">Keep it reachable</span>
       </button>
     </div>
   `;
@@ -490,10 +492,10 @@ function renderObstaclesSection(): void {
               <button type="button" class="btn btn-sm btn-ghost" data-action="remove-obs" data-obs-idx="${idx}" aria-label="Remove pipe: ${esc(obs.label)}">Remove</button>
             </div>
             <div class="field-grid-2">
-              ${renderUnitField({ label: 'From Left Wall', value: formatInputValue(obs.xFromLeft, u), unit: u, errorKey: `obs.${idx}.xFromLeft`, errors, attrs: `data-obs="${idx}" data-key="xFromLeft"` })}
-              ${renderUnitField({ label: 'From Back Wall', value: formatInputValue(obs.yFromBack, u), unit: u, errorKey: `obs.${idx}.yFromBack`, errors, attrs: `data-obs="${idx}" data-key="yFromBack"` })}
-              ${renderUnitField({ label: 'Pipe Diameter', value: formatInputValue(obs.diameter, u), unit: u, errorKey: `obs.${idx}.diameter`, errors, attrs: `data-obs="${idx}" data-key="diameter"` })}
-              ${renderUnitField({ label: 'Lowest Height', value: formatInputValue(obs.lowestH, u), unit: u, errorKey: `obs.${idx}.lowestH`, errors, attrs: `data-obs="${idx}" data-key="lowestH"`, helpTopic: 'pipeLowestH' })}
+              ${renderUnitField({ label: 'From left wall', value: formatInputValue(obs.xFromLeft, u), unit: u, errorKey: `obs.${idx}.xFromLeft`, errors, attrs: `data-obs="${idx}" data-key="xFromLeft"` })}
+              ${renderUnitField({ label: 'From back wall', value: formatInputValue(obs.yFromBack, u), unit: u, errorKey: `obs.${idx}.yFromBack`, errors, attrs: `data-obs="${idx}" data-key="yFromBack"` })}
+              ${renderUnitField({ label: 'Pipe thickness', value: formatInputValue(obs.diameter, u), unit: u, errorKey: `obs.${idx}.diameter`, errors, attrs: `data-obs="${idx}" data-key="diameter"` })}
+              ${renderUnitField({ label: 'Lowest point, from floor', value: formatInputValue(obs.lowestH, u), unit: u, errorKey: `obs.${idx}.lowestH`, errors, attrs: `data-obs="${idx}" data-key="lowestH"`, helpTopic: 'pipeLowestH' })}
             </div>
           </div>`;
       }
@@ -501,29 +503,29 @@ function renderObstaclesSection(): void {
         return `
           <div class="obstacle-item" data-obs-id="${esc(obs.id)}">
             <div class="obstacle-head">
-              <span>Garbage Disposal</span>
+              <span>Garbage disposal</span>
               <button type="button" class="btn btn-sm btn-ghost" data-action="remove-obs" data-obs-idx="${idx}" aria-label="Remove garbage disposal">Remove</button>
             </div>
             <div class="field-grid-2">
-              ${renderUnitField({ label: 'Left Edge', value: formatInputValue(obs.xFromLeft, u), unit: u, errorKey: `obs.${idx}.xFromLeft`, errors, attrs: `data-obs="${idx}" data-key="xFromLeft"` })}
-              ${renderUnitField({ label: 'Back Edge', value: formatInputValue(obs.yFromBack, u), unit: u, errorKey: `obs.${idx}.yFromBack`, errors, attrs: `data-obs="${idx}" data-key="yFromBack"` })}
+              ${renderUnitField({ label: 'From left wall', value: formatInputValue(obs.xFromLeft, u), unit: u, errorKey: `obs.${idx}.xFromLeft`, errors, attrs: `data-obs="${idx}" data-key="xFromLeft"` })}
+              ${renderUnitField({ label: 'From back wall', value: formatInputValue(obs.yFromBack, u), unit: u, errorKey: `obs.${idx}.yFromBack`, errors, attrs: `data-obs="${idx}" data-key="yFromBack"` })}
               ${renderUnitField({ label: 'Width', value: formatInputValue(obs.width, u), unit: u, errorKey: `obs.${idx}.width`, errors, attrs: `data-obs="${idx}" data-key="width"` })}
               ${renderUnitField({ label: 'Depth', value: formatInputValue(obs.depth, u), unit: u, errorKey: `obs.${idx}.depth`, errors, attrs: `data-obs="${idx}" data-key="depth"` })}
-              ${renderUnitField({ label: 'Bottom Height', value: formatInputValue(obs.bottomH, u), unit: u, errorKey: `obs.${idx}.bottomH`, errors, attrs: `data-obs="${idx}" data-key="bottomH"` })}
+              ${renderUnitField({ label: 'Bottom, from floor', value: formatInputValue(obs.bottomH, u), unit: u, errorKey: `obs.${idx}.bottomH`, errors, attrs: `data-obs="${idx}" data-key="bottomH"` })}
             </div>
           </div>`;
       }
       return `
         <div class="obstacle-item" data-obs-id="${esc(obs.id)}">
           <div class="obstacle-head">
-            <span>Shutoff Valve Zone</span>
+            <span>Water shutoff</span>
             <button type="button" class="btn btn-sm btn-ghost" data-action="remove-obs" data-obs-idx="${idx}" aria-label="Remove shutoff valve">Remove</button>
           </div>
           <div class="field-grid-2">
-            ${renderUnitField({ label: 'From Left', value: formatInputValue(obs.x, u), unit: u, errorKey: `obs.${idx}.x`, errors, attrs: `data-obs="${idx}" data-key="x"` })}
-            ${renderUnitField({ label: 'From Back', value: formatInputValue(obs.y, u), unit: u, errorKey: `obs.${idx}.y`, errors, attrs: `data-obs="${idx}" data-key="y"` })}
+            ${renderUnitField({ label: 'From left wall', value: formatInputValue(obs.x, u), unit: u, errorKey: `obs.${idx}.x`, errors, attrs: `data-obs="${idx}" data-key="x"` })}
+            ${renderUnitField({ label: 'From back wall', value: formatInputValue(obs.y, u), unit: u, errorKey: `obs.${idx}.y`, errors, attrs: `data-obs="${idx}" data-key="y"` })}
             ${renderUnitField({ label: 'Height', value: formatInputValue(obs.h, u), unit: u, errorKey: `obs.${idx}.h`, errors, attrs: `data-obs="${idx}" data-key="h"` })}
-            ${renderUnitField({ label: 'Hand Radius', value: formatInputValue(obs.r, u), unit: u, errorKey: `obs.${idx}.r`, errors, attrs: `data-obs="${idx}" data-key="r"`, helpTopic: 'valveRadius' })}
+            ${renderUnitField({ label: 'Room for your hand', value: formatInputValue(obs.r, u), unit: u, errorKey: `obs.${idx}.r`, errors, attrs: `data-obs="${idx}" data-key="r"`, helpTopic: 'valveRadius' })}
           </div>
         </div>`;
     })
@@ -533,11 +535,11 @@ function renderObstaclesSection(): void {
     <button type="button" class="section-toggle" data-action="toggle-section" data-section="obstacles" aria-expanded="${!collapsed}">
       <span class="section-title-group">
         <span class="section-num">2</span>
-        <h2 class="section-heading">Obstacles (Pipes, Disposal, Valves)</h2>
+        <h2 class="section-heading">What’s in the way</h2>
       </span>
       <span class="section-meta">
         <span class="section-badge ${badgeClass}" id="badge-obstacles">${badgeText}</span>
-        <span class="section-chevron" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+        <span class="section-chevron" aria-hidden="true">${collapsed ? icon('chevronRight') : icon('chevronDown')}</span>
       </span>
     </button>
 
@@ -568,18 +570,18 @@ function renderProductsSection(): void {
   const badgeClass = issueCount === 0 ? 'ok' : 'warn';
   const badgeText =
     issueCount === 0
-      ? '3 options'
+      ? `${state.products.length} items`
       : `${issueCount} ${issueCount === 1 ? 'missing' : 'missing'}`;
 
   slot.innerHTML = `
     <button type="button" class="section-toggle" data-action="toggle-section" data-section="products" aria-expanded="${!collapsed}">
       <span class="section-title-group">
         <span class="section-num">3</span>
-        <h2 class="section-heading">Compare Organizers</h2>
+        <h2 class="section-heading">What you’re thinking of buying</h2>
       </span>
       <span class="section-meta">
         <span class="section-badge ${badgeClass}" id="badge-products">${badgeText}</span>
-        <span class="section-chevron" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+        <span class="section-chevron" aria-hidden="true">${collapsed ? icon('chevronRight') : icon('chevronDown')}</span>
       </span>
     </button>
 
@@ -614,10 +616,10 @@ function renderProductCard(
         </div>`
       : prod.productType === 'expandable_shelf'
         ? `<div class="field-grid-2">
-            ${renderUnitField({ label: 'Min Width', value: formatInputValue(prod.wMin, u), unit: u, errorKey: `prod.${prod.id}.wMin`, errors, attrs: `data-prod="${prod.id}" data-pkey="wMin"`, step: '0.1' })}
-            ${renderUnitField({ label: 'Max Width', value: formatInputValue(prod.wMax, u), unit: u, errorKey: `prod.${prod.id}.wMax`, errors, attrs: `data-prod="${prod.id}" data-pkey="wMax"`, step: '0.1' })}
+            ${renderUnitField({ label: 'Narrowest', value: formatInputValue(prod.wMin, u), unit: u, errorKey: `prod.${prod.id}.wMin`, errors, attrs: `data-prod="${prod.id}" data-pkey="wMin"`, step: '0.1' })}
+            ${renderUnitField({ label: 'Widest', value: formatInputValue(prod.wMax, u), unit: u, errorKey: `prod.${prod.id}.wMax`, errors, attrs: `data-prod="${prod.id}" data-pkey="wMax"`, step: '0.1' })}
             ${renderUnitField({ label: 'Depth', value: formatInputValue(prod.d, u), unit: u, errorKey: `prod.${prod.id}.d`, errors, attrs: `data-prod="${prod.id}" data-pkey="d"`, step: '0.1' })}
-            ${renderUnitField({ label: 'Assembled H', value: formatInputValue(prod.h, u), unit: u, errorKey: `prod.${prod.id}.h`, errors, attrs: `data-prod="${prod.id}" data-pkey="h"`, step: '0.1' })}
+            ${renderUnitField({ label: 'Height (built)', value: formatInputValue(prod.h, u), unit: u, errorKey: `prod.${prod.id}.h`, errors, attrs: `data-prod="${prod.id}" data-pkey="h"`, step: '0.1' })}
           </div>`
         : `<div class="field-grid-3">
             ${renderUnitField({ label: 'Width', value: formatInputValue(prod.w, u), unit: u, errorKey: `prod.${prod.id}.w`, errors, attrs: `data-prod="${prod.id}" data-pkey="w"`, step: '0.1' })}
@@ -628,10 +630,10 @@ function renderProductCard(
   const lShapeFields =
     prod.productType === 'l_shaped'
       ? `<div class="field-grid-3">
-          ${renderUnitField({ label: 'Top Tier W', value: formatInputValue(prod.topTierW, u), unit: u, errorKey: `prod.${prod.id}.topTierW`, errors, attrs: `data-prod="${prod.id}" data-pkey="topTierW"`, step: '0.1' })}
-          ${renderUnitField({ label: 'Split H', value: formatInputValue(prod.tierSplitH, u), unit: u, errorKey: `prod.${prod.id}.tierSplitH`, errors, attrs: `data-prod="${prod.id}" data-pkey="tierSplitH"`, step: '0.1', helpTopic: 'tierSplitH' })}
+          ${renderUnitField({ label: 'Top shelf width', value: formatInputValue(prod.topTierW, u), unit: u, errorKey: `prod.${prod.id}.topTierW`, errors, attrs: `data-prod="${prod.id}" data-pkey="topTierW"`, step: '0.1' })}
+          ${renderUnitField({ label: 'Top shelf starts at', value: formatInputValue(prod.tierSplitH, u), unit: u, errorKey: `prod.${prod.id}.tierSplitH`, errors, attrs: `data-prod="${prod.id}" data-pkey="tierSplitH"`, step: '0.1', helpTopic: 'tierSplitH' })}
           <div class="field">
-            <label class="field-label">Top Side</label>
+            <label class="field-label">Taller side</label>
             <select data-prod="${prod.id}" data-pselect="topTierX">
               <option value="left" ${prod.topTierX !== 'right' ? 'selected' : ''}>Left</option>
               <option value="right" ${prod.topTierX === 'right' ? 'selected' : ''}>Right</option>
@@ -643,17 +645,18 @@ function renderProductCard(
   return `
     <div class="prod-card ${isSelected ? 'selected' : ''}" data-card-id="${prod.id}">
       <div class="prod-head">
-        <input type="text" class="prod-name-input" data-prod="${prod.id}" data-ptext="name" value="${esc(prod.name)}" aria-label="Organizer name" />
-        <button type="button" class="btn btn-sm" data-action="focus-prod" data-prod-id="${prod.id}" aria-pressed="${isSelected}">${isSelected ? 'Viewing' : 'View'}</button>
+        <span class="prod-tag">${prod.id === 'prod_a' ? 'A' : prod.id === 'prod_b' ? 'B' : 'C'}</span>
+        <input type="text" class="prod-name-input" data-prod="${prod.id}" data-ptext="name" value="${esc(prod.name)}" aria-label="Item name" />
+        <button type="button" class="btn btn-sm" data-action="focus-prod" data-prod-id="${prod.id}" aria-pressed="${isSelected}">${isSelected ? 'Showing' : 'Show'}</button>
       </div>
 
       <div class="field-grid-2">
         <div class="field">
-          <label class="field-label">Organizer Type</label>
+          <label class="field-label">What kind</label>
           <select data-prod="${prod.id}" data-pselect="productType">${typeOptions}</select>
         </div>
         <div class="field">
-          <label class="field-label">Price ($)</label>
+          <label class="field-label">Price</label>
           <input type="number" inputmode="decimal" step="0.01" data-prod="${prod.id}" data-pnum="price" value="${prod.price ?? ''}" />
         </div>
       </div>
@@ -663,32 +666,32 @@ function renderProductCard(
 
       <div class="field-grid-2">
         <div class="field">
-          <label class="field-label">Placement</label>
+          <label class="field-label">Where it goes</label>
           <select data-prod="${prod.id}" data-pselect="placement">
-            <option value="left" ${prod.placement === 'left' ? 'selected' : ''}>Left side</option>
-            <option value="right" ${prod.placement === 'right' ? 'selected' : ''}>Right side</option>
+            <option value="left" ${prod.placement === 'left' ? 'selected' : ''}>Left</option>
+            <option value="right" ${prod.placement === 'right' ? 'selected' : ''}>Right</option>
             <option value="center" ${prod.placement === 'center' ? 'selected' : ''}>Center</option>
           </select>
         </div>
         <div class="field">
-          <label class="field-label">Install Type</label>
+          <label class="field-label">How it stays put</label>
           <select data-prod="${prod.id}" data-pselect="mount">
-            <option value="freestanding" ${prod.mount === 'freestanding' ? 'selected' : ''}>Freestanding</option>
-            <option value="adhesive" ${prod.mount === 'adhesive' ? 'selected' : ''}>Adhesive</option>
-            <option value="screw" ${prod.mount === 'screw' ? 'selected' : ''}>Screws / Drill</option>
+            <option value="freestanding" ${prod.mount === 'freestanding' ? 'selected' : ''}>Just sits there</option>
+            <option value="adhesive" ${prod.mount === 'adhesive' ? 'selected' : ''}>Sticky pads</option>
+            <option value="screw" ${prod.mount === 'screw' ? 'selected' : ''}>Screws (needs drilling)</option>
           </select>
         </div>
       </div>
 
       <div class="prod-toggles">
         <label class="prod-toggle-label">
-          <input type="checkbox" data-prod="${prod.id}" data-pbool="isPullOut" ${prod.isPullOut ? 'checked' : ''} /> Pull-out
+          <input type="checkbox" data-prod="${prod.id}" data-pbool="isPullOut" ${prod.isPullOut ? 'checked' : ''} /> Slides out
         </label>
         <label class="prod-toggle-label">
-          <input type="checkbox" data-prod="${prod.id}" data-pbool="allowRotate90" ${prod.allowRotate90 ? 'checked' : ''} /> Allow 90° turn
+          <input type="checkbox" data-prod="${prod.id}" data-pbool="allowRotate90" ${prod.allowRotate90 ? 'checked' : ''} /> Can go in sideways
         </label>
         <label class="prod-toggle-label prod-toggle-combo">
-          <input type="checkbox" data-prod="${prod.id}" data-pbool="includeInCombo" ${prod.includeInCombo ? 'checked' : ''} /> Include in Combo
+          <input type="checkbox" data-prod="${prod.id}" data-pbool="includeInCombo" ${prod.includeInCombo ? 'checked' : ''} /> Check with the others
         </label>
       </div>
 
@@ -699,20 +702,20 @@ function renderProductCard(
 }
 
 function renderProductVerdictBlock(res: ProductFitResult): string {
-  const icon = VERDICT_ICON[res.verdict];
+  const vIcon = VERDICT_ICON[res.verdict];
   const checksHtml = res.bestOrientation
     ? `<ul class="checks-list">
         ${res.bestOrientation.checks
           .map(
             (c) => `
           <li class="${c.passed ? '' : 'fail'}">
-            <span>${c.passed ? '✓' : '✕'} ${esc(c.label)}</span>
+            <span>${c.passed ? icon('check', 14) : icon('x', 14)} ${esc(c.label)}</span>
             <strong>${
               c.marginMm !== null
                 ? formatDimension(c.marginMm, state.displayUnit, true)
                 : c.passed
-                  ? 'OK'
-                  : 'Blocked'
+                  ? 'Yes'
+                  : 'No'
             }</strong>
           </li>`
           )
@@ -729,7 +732,7 @@ function renderProductVerdictBlock(res: ProductFitResult): string {
 
   return `
     <div>
-      <span class="verdict-pill ${res.verdict}"><span aria-hidden="true">${icon}</span> ${esc(res.verdictTitle)}</span>
+      <span class="verdict-pill ${res.verdict}"><span class="v-ico">${vIcon}</span> ${esc(res.verdictTitle)}</span>
       <p class="verdict-sub">${esc(res.verdictSubtitle)}</p>
       ${warningsHtml}
       ${checksHtml}
@@ -738,21 +741,21 @@ function renderProductVerdictBlock(res: ProductFitResult): string {
 }
 
 function renderComboBanner(combo: ReturnType<typeof evaluateComboFit>): string {
-  const icon = VERDICT_ICON[combo.verdict];
+  const vIcon = VERDICT_ICON[combo.verdict];
   const usedStr = formatDimension(combo.totalUsedWidthMm, state.displayUnit);
   const availStr = formatDimension(combo.availableWidthMm, state.displayUnit);
   const remStr = formatDimension(combo.remainingWidthMm, state.displayUnit, true);
   return `
     <div class="combo-banner ${combo.verdict}">
       <div>
-        <div class="combo-title"><span aria-hidden="true">${icon}</span> ${esc(combo.verdictTitle)}</div>
+        <div class="combo-title"><span class="v-ico">${vIcon}</span> ${esc(combo.verdictTitle)}</div>
         <div class="combo-sub">${esc(combo.verdictSubtitle)}</div>
       </div>
       ${
         combo.productIds.length >= 2 && combo.availableWidthMm > 0
           ? `<div class="combo-metrics">
-               <div>Used: <strong>${usedStr}</strong> / ${availStr}</div>
-               <div>Spare: <strong>${remStr}</strong></div>
+               <div>Taken: <strong>${usedStr}</strong> / ${availStr}</div>
+               <div>Left over: <strong>${remStr}</strong></div>
              </div>`
           : ''
       }
@@ -769,7 +772,7 @@ function renderStorageBanner(): void {
   }
   slot.innerHTML = `
     <div class="storage-warning" role="alert">
-      Auto-save is restricted by this browser. Use <strong>Save Measurements</strong> to keep a backup file.
+      Auto-save is restricted by this browser. Use <strong>Save my measurements</strong> to keep a backup file.
     </div>
   `;
 }
@@ -789,7 +792,7 @@ function updateInlineFieldErrors(errors: FieldErrorMap): void {
   if (badgeSpace) {
     badgeSpace.className = `section-badge ${spaceIssues === 0 ? 'ok' : 'warn'}`;
     badgeSpace.textContent =
-      spaceIssues === 0 ? '✓ Complete' : `${spaceIssues} ${spaceIssues === 1 ? 'issue' : 'issues'}`;
+      spaceIssues === 0 ? 'Done' : `${spaceIssues} ${spaceIssues === 1 ? 'issue' : 'issues'}`;
   }
 
   const obsIssues = countSectionIssues(errors, 'obs.');
@@ -800,7 +803,7 @@ function updateInlineFieldErrors(errors: FieldErrorMap): void {
       obsIssues > 0
         ? `${obsIssues} ${obsIssues === 1 ? 'issue' : 'issues'}`
         : state.space.obstacles.length === 0
-          ? 'None'
+          ? 'Nothing yet'
           : `${state.space.obstacles.length} added`;
   }
 
@@ -808,7 +811,7 @@ function updateInlineFieldErrors(errors: FieldErrorMap): void {
   const badgeProd = document.getElementById('badge-products');
   if (badgeProd) {
     badgeProd.className = `section-badge ${prodIssues === 0 ? 'ok' : 'warn'}`;
-    badgeProd.textContent = prodIssues === 0 ? '3 options' : `${prodIssues} missing`;
+    badgeProd.textContent = prodIssues === 0 ? `${state.products.length} items` : `${prodIssues} missing`;
   }
 }
 
@@ -834,8 +837,8 @@ function renderResultsAndDiagram(): void {
   const dmodeSlot = document.getElementById('dmode-slot');
   if (dmodeSlot) {
     dmodeSlot.innerHTML = `
-      <button type="button" data-action="set-dmode" data-dmode="combo" aria-pressed="${diagramMode === 'combo'}">Combo View</button>
-      <button type="button" data-action="set-dmode" data-dmode="selected" aria-pressed="${diagramMode === 'selected'}">Selected Only</button>
+      <button type="button" data-action="set-dmode" data-dmode="combo" aria-pressed="${diagramMode === 'combo'}">Together</button>
+      <button type="button" data-action="set-dmode" data-dmode="selected" aria-pressed="${diagramMode === 'selected'}">One at a time</button>
     `;
   }
 
@@ -1022,7 +1025,7 @@ function attachDelegatedEvents(root: HTMLElement): void {
       state.allowance = getDefaultAllowance('in');
       state.products[0] = {
         ...state.products[0],
-        name: 'Option A — 2-Tier Vanity Shelf',
+        name: '2-tier vanity shelf',
         productType: 'l_shaped',
         w: makeMeasurement(8.5, 'in'),
         d: makeMeasurement(13.5, 'in'),
@@ -1036,7 +1039,7 @@ function attachDelegatedEvents(root: HTMLElement): void {
       };
       state.products[1] = {
         ...state.products[1],
-        name: 'Option B — Clear Vanity Bin',
+        name: 'Clear vanity bin',
         productType: 'bin',
         w: makeMeasurement(8, 'in'),
         d: makeMeasurement(13, 'in'),

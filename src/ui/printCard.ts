@@ -59,17 +59,17 @@ export function renderPrintCard(
     <div class="print-sheet">
       <div class="print-header">
         <div>
-          <h1>Small Space Fit Kit — Shopping Card</h1>
-          <p class="print-sub">${esc(space.name)} • Buffer: ${formatDimension(mmOf(state.allowance), displayUnit)}</p>
+          <h1>Shopping list</h1>
+          <p class="print-sub">${esc(space.name)} · wiggle room ${formatDimension(mmOf(state.allowance), displayUnit)} · Small Space Fit Kit</p>
         </div>
-        <div class="print-badge">Estimates Only</div>
+        <div class="print-badge">Estimate · measure twice</div>
       </div>
 
       <div class="print-space-grid">
-        <div><span>Interior W×D×H</span><strong>${formatDimension(mmOf(space.interior.w), displayUnit)} × ${formatDimension(mmOf(space.interior.d), displayUnit)} × ${formatDimension(mmOf(space.interior.h), displayUnit)}</strong></div>
-        <div><span>Door Opening W×H</span><strong>${formatDimension(mmOf(op?.openingW), displayUnit)} × ${formatDimension(mmOf(op?.openingH), displayUnit)}</strong></div>
-        <div><span>Hinges / Stile</span><strong>L:${formatDimension(mmOf(op?.hingeLeft), displayUnit)} R:${formatDimension(mmOf(op?.hingeRight), displayUnit)}${op?.hasCenterStile ? ` • Stile ${formatDimension(mmOf(op.stileW), displayUnit)}` : ''}</strong></div>
-        <div><span>Renter Mode</span><strong>${space.noDrillOnly ? 'No-Drill Only' : 'Any Mount'}</strong></div>
+        <div><span>Inside (W × D × H)</span><strong>${formatDimension(mmOf(space.interior.w), displayUnit)} × ${formatDimension(mmOf(space.interior.d), displayUnit)} × ${formatDimension(mmOf(space.interior.h), displayUnit)}</strong></div>
+        <div><span>Door opening (W × H)</span><strong>${formatDimension(mmOf(op?.openingW), displayUnit)} × ${formatDimension(mmOf(op?.openingH), displayUnit)}</strong></div>
+        <div><span>Hinges</span><strong>L:${formatDimension(mmOf(op?.hingeLeft), displayUnit)} R:${formatDimension(mmOf(op?.hingeRight), displayUnit)}${op?.hasCenterStile ? ` • Stile ${formatDimension(mmOf(op.stileW), displayUnit)}` : ''}</strong></div>
+        <div><span>Mounting</span><strong>${space.noDrillOnly ? 'No drilling' : 'Anything'}</strong></div>
       </div>
 
       <div class="print-diagram">${svgMarkup}</div>
@@ -77,31 +77,31 @@ export function renderPrintCard(
       <table class="print-table">
         <thead>
           <tr>
-            <th>Option</th>
+            <th>Item</th>
             <th>Price</th>
             <th>W × D × H</th>
-            <th>Verdict</th>
-            <th>Key Finding</th>
+            <th>Fits?</th>
+            <th>Why</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
 
       <div class="print-combo">
-        <strong>Combo Check:</strong> ${esc(combo.verdictTitle)} — ${esc(combo.verdictSubtitle)}
+        <strong>Together:</strong> ${esc(combo.verdictTitle)}. ${esc(combo.verdictSubtitle)}
       </div>
 
       <div class="print-checklist">
-        <strong>Before You Click Buy:</strong>
-        <span>☐ Verified assembled height (not box/package size)</span>
-        <span>☐ Checked door frame width &amp; height</span>
-        <span>☐ Checked pull-out clears open door &amp; hinges</span>
-        <span>☐ Confirmed pipes/disposal &amp; shutoff valve access</span>
-        <span>☐ Confirmed renter-safe mount</span>
+        <strong>Before you buy:</strong>
+        <span>☐ Height is the built size, not the box</span>
+        <span>☐ Measured the door opening, not just the inside</span>
+        <span>☐ Drawer clears the open door and hinges</span>
+        <span>☐ Water shutoff still easy to reach</span>
+        <span>☐ No drilling, if you rent</span>
       </div>
 
       <p class="print-disclaimer">
-        Estimates only: calculations use conservative rectangular bounds and do not account for tapered sink bowls, irregular curved plumbing, or doors opening less than 90°. Always double-check tight measurements before purchasing.
+        This is an estimate. It treats everything as boxes, so curved sink bowls, bendy pipes and doors that don’t open all the way aren’t counted. If it says tight, measure again.
       </p>
     </div>
   `;

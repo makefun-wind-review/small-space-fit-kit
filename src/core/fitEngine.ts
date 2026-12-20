@@ -26,21 +26,34 @@ interface Box3D {
   z2: number;
 }
 
+/** Plain-language line naming the smallest margin among all measured checks (hard and soft). */
+function closestSpotLine(
+  checks: Array<{ label: string; marginMm: number | null }>,
+  displayUnit: DisplayUnit
+): string | null {
+  let best: { label: string; marginMm: number } | null = null;
+  for (const c of checks) {
+    if (c.marginMm === null) continue;
+    if (!best || c.marginMm < best.marginMm) best = { label: c.label, marginMm: c.marginMm };
+  }
+  return best ? `Closest spot: ${best.label.toLowerCase()}, ${formatDimension(best.marginMm, displayUnit)} to spare.` : null;
+}
+
 const VERDICT_COPY: Record<VerdictCode, { title: string; subtitle: string }> = {
   LIKELY_FIT: {
-    title: 'Likely Fit',
-    subtitle: 'All checked dimensions clear your space with breathing room.',
+    title: 'Fits',
+    subtitle: 'Room to spare on every side.',
   },
   TIGHT_FIT: {
-    title: 'Tight Fit',
-    subtitle: 'Fits on paper, but margin is smaller than your safety buffer. Re-measure before buying.',
+    title: 'Tight',
+    subtitle: 'It fits, but with less room than your wiggle-room setting. Measure again before you buy.',
   },
   WONT_FIT: {
-    title: "Won't Fit",
-    subtitle: 'Blocked by at least one space, door, or obstacle limit. Skip this option.',
+    title: "Won't fit",
+    subtitle: 'Something gets in the way. Skip this one.',
   },
   NEED_MORE_INFO: {
-    title: 'Need More Info',
+    title: 'Need a measurement',
     subtitle: 'Missing or conflicting listing dimensions. Verify assembled specs before buying.',
   },
 };
@@ -324,7 +337,7 @@ function evaluateOrientation(
 
   checks.push({
     id: 'interior_fit',
-    label: 'Interior Space',
+    label: 'Fits inside',
     hard: true,
     passed: interiorMinMargin >= 0,
     marginMm: interiorMinMargin,
@@ -342,7 +355,7 @@ function evaluateOrientation(
 
   checks.push({
     id: 'door_pass_through',
-    label: 'Door Opening (W × H)',
+    label: 'Goes through the door',
     hard: true,
     passed: doorMinMargin >= 0,
     marginMm: doorMinMargin,
@@ -365,7 +378,7 @@ function evaluateOrientation(
 
     checks.push({
       id: 'pull_out_clearance',
-      label: 'Pull-Out Path (Door & Hinges)',
+      label: 'Slides out past door & hinges',
       hard: true,
       passed: finalPullMargin >= 0,
       marginMm: finalPullMargin,
@@ -429,7 +442,7 @@ function evaluateOrientation(
 
     checks.push({
       id: 'obstacle_clearance',
-      label: 'Pipes & Disposal',
+      label: 'Clears the pipes',
       hard: true,
       passed: worstGap >= 0,
       marginMm: worstGap,
@@ -455,7 +468,7 @@ function evaluateOrientation(
     }
     checks.push({
       id: 'valve_access',
-      label: 'Shutoff Valve Access',
+      label: 'Water shutoff still reachable',
       hard: false,
       passed: worstValveGap >= 0,
       marginMm: worstValveGap,
@@ -470,7 +483,7 @@ function evaluateOrientation(
   if (space.noDrillOnly && product.mount === 'screw') {
     checks.push({
       id: 'renter_compliance',
-      label: 'Renter No-Drill',
+      label: 'No drilling',
       hard: true,
       passed: false,
       marginMm: null,
@@ -479,7 +492,7 @@ function evaluateOrientation(
   } else {
     checks.push({
       id: 'renter_compliance',
-      label: 'Renter No-Drill',
+      label: 'No drilling',
       hard: true,
       passed: true,
       marginMm: null,
@@ -566,7 +579,7 @@ export function evaluateProductFit(
       productId: product.id,
       verdict: 'NEED_MORE_INFO',
       verdictTitle: VERDICT_COPY.NEED_MORE_INFO.title,
-      verdictSubtitle: 'Enter interior space width, depth, and height first.',
+      verdictSubtitle: 'Add the inside width, depth and height first.',
       decoderIssues,
       bestOrientation: null,
       orientationsTested: [],
@@ -682,8 +695,10 @@ export function evaluateProductFit(
       verdict === 'WONT_FIT' && best.tightestConstraint
         ? best.tightestConstraint.detail
         : verdict === 'TIGHT_FIT' && best.tightestConstraint
-          ? `Tightest spot: ${best.tightestConstraint.label} (${formatDimension(best.minHardMarginMm, displayUnit, true)})`
-          : VERDICT_COPY[verdict].subtitle,
+          ? `Tightest spot: ${best.tightestConstraint.label.toLowerCase()} (${formatDimension(best.minHardMarginMm, displayUnit, true)})`
+          : verdict === 'LIKELY_FIT'
+            ? closestSpotLine(best.checks, displayUnit) ?? VERDICT_COPY[verdict].subtitle
+            : VERDICT_COPY[verdict].subtitle,
     decoderIssues,
     bestOrientation: best,
     orientationsTested,
@@ -715,8 +730,8 @@ export function evaluateComboFit(
     return {
       productIds: selected.map((p) => p.id),
       verdict: 'NEED_MORE_INFO',
-      verdictTitle: 'Select 2–3 Options',
-      verdictSubtitle: 'Check "Include in Combo" on at least 2 options to test them together.',
+      verdictTitle: 'Pick 2 or 3 to check together',
+      verdictSubtitle: 'Tick “Check with the others” on at least two items.',
       totalUsedWidthMm: 0,
       availableWidthMm: interiorW,
       remainingWidthMm: interiorW,
@@ -753,7 +768,7 @@ export function evaluateComboFit(
       productIds: selected.map((p) => p.id),
       verdict: 'NEED_MORE_INFO',
       verdictTitle: VERDICT_COPY.NEED_MORE_INFO.title,
-      verdictSubtitle: 'Complete missing dimensions for all combo items first.',
+      verdictSubtitle: 'Fill in the missing sizes for these items first.',
       totalUsedWidthMm: 0,
       availableWidthMm: interiorW,
       remainingWidthMm: interiorW,
@@ -810,15 +825,15 @@ export function evaluateComboFit(
     verdict,
     verdictTitle:
       verdict === 'LIKELY_FIT'
-        ? 'Combo Likely Fits'
+        ? 'They fit together'
         : verdict === 'TIGHT_FIT'
-          ? 'Combo is a Tight Fit'
-          : "Combo Won't Fit Together",
+          ? 'They fit together — just'
+          : "They won't fit together",
     verdictSubtitle:
       verdict === 'LIKELY_FIT'
-        ? `${selected.length} items fit together with ${formatDimension(remainingWidthMm, displayUnit)} width to spare.`
+        ? `${formatDimension(remainingWidthMm, displayUnit)} of width left over.`
         : verdict === 'TIGHT_FIT'
-          ? `Combined items leave only ${formatDimension(remainingWidthMm, displayUnit)} spare width.`
+          ? `Only ${formatDimension(remainingWidthMm, displayUnit)} of width left over.`
           : reasons[0] ?? 'Selected items cannot be placed side by side.',
     totalUsedWidthMm,
     availableWidthMm: interiorW,

@@ -12,10 +12,10 @@ const VERDICT_COLORS: Record<
   VerdictCode,
   { fill: string; stroke: string; text: string }
 > = {
-  LIKELY_FIT: { fill: 'rgba(22, 163, 74, 0.22)', stroke: '#15803d', text: '#14532d' },
-  TIGHT_FIT: { fill: 'rgba(217, 119, 6, 0.22)', stroke: '#b45309', text: '#78350f' },
-  WONT_FIT: { fill: 'rgba(220, 38, 38, 0.22)', stroke: '#b91c1c', text: '#7f1d1d' },
-  NEED_MORE_INFO: { fill: 'rgba(100, 116, 139, 0.2)', stroke: '#475569', text: '#334155' },
+  LIKELY_FIT: { fill: 'rgba(74, 122, 63, 0.20)', stroke: '#4a7a3f', text: '#2e5228' },
+  TIGHT_FIT: { fill: 'rgba(196, 138, 40, 0.24)', stroke: '#a06b16', text: '#6d4710' },
+  WONT_FIT: { fill: 'rgba(176, 64, 43, 0.22)', stroke: '#b0402b', text: '#7d2a1c' },
+  NEED_MORE_INFO: { fill: 'rgba(123, 113, 102, 0.2)', stroke: '#5e5549', text: '#4a433b' },
 };
 
 function esc(str: string): string {
@@ -120,12 +120,12 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   // Layer 1: Cabinet frames
   const frameLayer = `
     <g id="${idPrefix}-layer-frame">
-      <text x="${frontX + frontW / 2}" y="${padTop - 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">FRONT VIEW (Width × Height)</text>
-      <rect x="${frontX}" y="${frontY}" width="${frontW}" height="${frontH}" fill="#f8fafc" stroke="#334155" stroke-width="2" rx="2"/>
+      <text x="${frontX + frontW / 2}" y="${padTop - 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#2b2621">From the front</text>
+      <rect x="${frontX}" y="${frontY}" width="${frontW}" height="${frontH}" fill="#faf7f2" stroke="#4a433b" stroke-width="2" rx="2"/>
 
-      <text x="${topX + topW / 2}" y="${padTop - 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">TOP VIEW (Width × Depth)</text>
-      <rect x="${topX}" y="${topY}" width="${topW}" height="${topD}" fill="#f8fafc" stroke="#334155" stroke-width="2" rx="2"/>
-      <text x="${topX + topW / 2}" y="${topY - 6}" text-anchor="middle" font-size="10" fill="#64748b">BACK WALL</text>
+      <text x="${topX + topW / 2}" y="${padTop - 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#2b2621">From above</text>
+      <rect x="${topX}" y="${topY}" width="${topW}" height="${topD}" fill="#faf7f2" stroke="#4a433b" stroke-width="2" rx="2"/>
+      <text x="${topX + topW / 2}" y="${topY - 6}" text-anchor="middle" font-size="10" fill="#7b7166">back wall</text>
     </g>
   `;
 
@@ -152,8 +152,8 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
     }
     if (corridor.hasCenterStile) {
       const stileW = (corridor.stileX2 - corridor.stileX1) * pxPerMm;
-      doorLayer += `<rect x="${frontX + corridor.stileX1 * pxPerMm}" y="${openY}" width="${stileW}" height="${openPxH}" fill="rgba(100,116,139,0.35)" stroke="#475569" stroke-width="1"/>`;
-      doorLayer += `<rect x="${topX + corridor.stileX1 * pxPerMm}" y="${topY + topD - 12}" width="${stileW}" height="12" fill="rgba(100,116,139,0.5)"/>`;
+      doorLayer += `<rect x="${frontX + corridor.stileX1 * pxPerMm}" y="${openY}" width="${stileW}" height="${openPxH}" fill="rgba(123,113,102,0.35)" stroke="#5e5549" stroke-width="1"/>`;
+      doorLayer += `<rect x="${topX + corridor.stileX1 * pxPerMm}" y="${topY + topD - 12}" width="${stileW}" height="12" fill="rgba(123,113,102,0.5)"/>`;
     }
   }
   doorLayer += `</g>`;
@@ -190,7 +190,7 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
 
   for (const obs of sortedObs) {
     const isHi = highlightedObstacleId === obs.id;
-    const hiStroke = isHi ? '#0f766e' : null;
+    const hiStroke = isHi ? '#b4532f' : null;
     const hiWidth = isHi ? '3' : null;
     const groupAttr = `data-obs-id="${esc(obs.id)}"${isHi ? ' class="svg-obs-active"' : ''}`;
 
@@ -205,7 +205,7 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       frontPipes += `
         <g ${groupAttr}>
           <rect x="${frontX + px * pxPerMm - r}" y="${frontY}" width="${r * 2}" height="${pipeH}"
-            fill="url(#${hatchObs})" stroke="${hiStroke ?? '#475569'}" stroke-width="${hiWidth ?? '1.2'}"/>
+            fill="url(#${hatchObs})" stroke="${hiStroke ?? '#5e5549'}" stroke-width="${hiWidth ?? '1.2'}"/>
         </g>`;
       const clr = topClearance({ x1: px - pd / 2, x2: px + pd / 2, y1: py - pd / 2, y2: py + pd / 2 }, ph, pieces);
       const cx = topX + px * pxPerMm;
@@ -213,16 +213,16 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       const rr = Math.max(4, r);
       const shape =
         clr.state === 'above'
-          ? `fill="rgba(255,255,255,0.55)" stroke="${hiStroke ?? '#475569'}" stroke-width="${hiWidth ?? '1.3'}" stroke-dasharray="4,3"`
+          ? `fill="rgba(255,255,255,0.55)" stroke="${hiStroke ?? '#5e5549'}" stroke-width="${hiWidth ?? '1.3'}" stroke-dasharray="4,3"`
           : clr.state === 'hit'
-            ? `fill="url(#${hatchObs})" stroke="${hiStroke ?? '#b91c1c'}" stroke-width="${hiWidth ?? '2.2'}"`
-            : `fill="url(#${hatchObs})" stroke="${hiStroke ?? '#334155'}" stroke-width="${hiWidth ?? '1.5'}"`;
+            ? `fill="url(#${hatchObs})" stroke="${hiStroke ?? '#b0402b'}" stroke-width="${hiWidth ?? '2.2'}"`
+            : `fill="url(#${hatchObs})" stroke="${hiStroke ?? '#4a433b'}" stroke-width="${hiWidth ?? '1.5'}"`;
       const label =
         clr.state === 'above' ? `Pipe · above ${fmtClear(clr.marginMm)}` : clr.state === 'hit' ? `Pipe · hits ${fmtClear(clr.marginMm)}` : 'Pipe';
       topObsLayer += `
         <g ${groupAttr}>
           <circle cx="${cx}" cy="${cy}" r="${rr}" ${shape}/>
-          ${haloText(cx, cy + rr + 12, label, clr.state === 'hit' ? '#991b1b' : hiStroke ?? '#334155')}
+          ${haloText(cx, cy + rr + 12, label, clr.state === 'hit' ? '#9a3322' : hiStroke ?? '#4a433b')}
         </g>`;
     } else if (obs.kind === 'disposal') {
       const dx = mmOf(obs.xFromLeft);
@@ -235,16 +235,16 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       obsLayer += `
         <g ${groupAttr}>
           <rect x="${frontX + dx * pxPerMm}" y="${frontY}" width="${dw * pxPerMm}" height="${dispH}"
-            fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#7c2d12'}" stroke-width="${hiWidth ?? '1.2'}" rx="3"/>
-          ${haloText(frontX + (dx + dw / 2) * pxPerMm, frontY + dispH / 2 + 3, 'Disposal', hiStroke ?? '#7c2d12')}
+            fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#6b5f52'}" stroke-width="${hiWidth ?? '1.2'}" rx="3"/>
+          ${haloText(frontX + (dx + dw / 2) * pxPerMm, frontY + dispH / 2 + 3, 'Disposal', hiStroke ?? '#6b5f52')}
         </g>`;
       const clr = topClearance({ x1: dx, x2: dx + dw, y1: dy, y2: dy + dd }, dh, pieces);
       const shape =
         clr.state === 'above'
-          ? `fill="rgba(255,255,255,0.55)" stroke="${hiStroke ?? '#9a3412'}" stroke-width="${hiWidth ?? '1.3'}" stroke-dasharray="5,3"`
+          ? `fill="rgba(255,255,255,0.55)" stroke="${hiStroke ?? '#6b5f52'}" stroke-width="${hiWidth ?? '1.3'}" stroke-dasharray="5,3"`
           : clr.state === 'hit'
-            ? `fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#b91c1c'}" stroke-width="${hiWidth ?? '2.2'}"`
-            : `fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#7c2d12'}" stroke-width="${hiWidth ?? '1.2'}"`;
+            ? `fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#b0402b'}" stroke-width="${hiWidth ?? '2.2'}"`
+            : `fill="url(#${hatchDisp})" stroke="${hiStroke ?? '#6b5f52'}" stroke-width="${hiWidth ?? '1.2'}"`;
       const label =
         clr.state === 'above'
           ? `Disposal · above ${fmtClear(clr.marginMm)}`
@@ -257,7 +257,7 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       topObsLayer += `
         <g ${groupAttr}>
           <rect x="${topX + dx * pxPerMm}" y="${topY + dy * pxPerMm}" width="${dw * pxPerMm}" height="${dd * pxPerMm}" rx="4" ${shape}/>
-          ${haloText(tx, ty, label, clr.state === 'hit' ? '#991b1b' : hiStroke ?? '#7c2d12')}
+          ${haloText(tx, ty, label, clr.state === 'hit' ? '#9a3322' : hiStroke ?? '#6b5f52')}
         </g>`;
     } else if (obs.kind === 'valve') {
       const vx = mmOf(obs.x);
@@ -347,27 +347,27 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
   const scaleBarPx = scaleRefMm * pxPerMm;
 
   const dimLayer = `
-    <g id="${idPrefix}-layer-dimensions" font-size="11" fill="#334155">
+    <g id="${idPrefix}-layer-dimensions" font-size="11" fill="#4a433b">
       <!-- Front Width -->
-      <line x1="${frontX}" y1="${frontY + frontH + 14}" x2="${frontX + frontW}" y2="${frontY + frontH + 14}" stroke="#64748b" stroke-width="1"/>
+      <line x1="${frontX}" y1="${frontY + frontH + 14}" x2="${frontX + frontW}" y2="${frontY + frontH + 14}" stroke="#7b7166" stroke-width="1"/>
       <text x="${frontX + frontW / 2}" y="${frontY + frontH + 28}" text-anchor="middle">W: ${esc(formatDimension(interiorW, displayUnit))}</text>
       <!-- Front Height -->
-      <line x1="${frontX - 12}" y1="${frontY}" x2="${frontX - 12}" y2="${frontY + frontH}" stroke="#64748b" stroke-width="1"/>
+      <line x1="${frontX - 12}" y1="${frontY}" x2="${frontX - 12}" y2="${frontY + frontH}" stroke="#7b7166" stroke-width="1"/>
       <text x="${frontX - 17}" y="${frontY + frontH / 2}" text-anchor="middle" transform="rotate(-90 ${frontX - 17} ${frontY + frontH / 2})">H: ${esc(formatDimension(interiorH, displayUnit))}</text>
 
       <!-- Top Width -->
-      <line x1="${topX}" y1="${topY + topD + 14}" x2="${topX + topW}" y2="${topY + topD + 14}" stroke="#64748b" stroke-width="1"/>
+      <line x1="${topX}" y1="${topY + topD + 14}" x2="${topX + topW}" y2="${topY + topD + 14}" stroke="#7b7166" stroke-width="1"/>
       <text x="${topX + topW / 2}" y="${topY + topD + 28}" text-anchor="middle">W: ${esc(formatDimension(interiorW, displayUnit))} · door side</text>
       <!-- Top Depth -->
-      <line x1="${topX + topW + 12}" y1="${topY}" x2="${topX + topW + 12}" y2="${topY + topD}" stroke="#64748b" stroke-width="1"/>
+      <line x1="${topX + topW + 12}" y1="${topY}" x2="${topX + topW + 12}" y2="${topY + topD}" stroke="#7b7166" stroke-width="1"/>
       <text x="${topX + topW + 24}" y="${topY + topD / 2}" text-anchor="middle" transform="rotate(90 ${topX + topW + 24} ${topY + topD / 2})">D: ${esc(formatDimension(interiorD, displayUnit))}</text>
 
       <!-- Shared Scale Bar -->
       <g transform="translate(${padSide}, ${svgH - 22})">
-        <line x1="0" y1="0" x2="${scaleBarPx}" y2="0" stroke="#0f172a" stroke-width="2.5"/>
-        <line x1="0" y1="-4" x2="0" y2="4" stroke="#0f172a" stroke-width="1.5"/>
-        <line x1="${scaleBarPx}" y1="-4" x2="${scaleBarPx}" y2="4" stroke="#0f172a" stroke-width="1.5"/>
-        <text x="${scaleBarPx + 8}" y="4" font-size="10" fill="#475569">Scale: ${scaleRefLabel} (shared across both views)</text>
+        <line x1="0" y1="0" x2="${scaleBarPx}" y2="0" stroke="#2b2621" stroke-width="2.5"/>
+        <line x1="0" y1="-4" x2="0" y2="4" stroke="#2b2621" stroke-width="1.5"/>
+        <line x1="${scaleBarPx}" y1="-4" x2="${scaleBarPx}" y2="4" stroke="#2b2621" stroke-width="1.5"/>
+        <text x="${scaleBarPx + 8}" y="4" font-size="10" fill="#5e5549">${scaleRefLabel} · same scale in both views</text>
       </g>
     </g>
   `;
@@ -377,12 +377,12 @@ export function renderDiagramSvg(opts: DiagramOptions): string {
       <title id="${titleId}">Front and Top 2D Fit Diagram for ${esc(space.name)} (${esc(formatDimension(interiorW, displayUnit))} wide by ${esc(formatDimension(interiorD, displayUnit))} deep by ${esc(formatDimension(interiorH, displayUnit))} high)</title>
       <defs>
         <pattern id="${hatchObs}" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-          <rect width="6" height="6" fill="#e2e8f0"/>
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#64748b" stroke-width="1.5"/>
+          <rect width="6" height="6" fill="#e7dfd3"/>
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#7b7166" stroke-width="1.5"/>
         </pattern>
         <pattern id="${hatchDisp}" width="6" height="6" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
-          <rect width="6" height="6" fill="#ffedd5"/>
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#c2410c" stroke-width="1.5"/>
+          <rect width="6" height="6" fill="#efe7db"/>
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#8a7d6e" stroke-width="1.5"/>
         </pattern>
       </defs>
       <rect x="0" y="0" width="${svgW}" height="${svgH}" fill="#ffffff" rx="8"/>

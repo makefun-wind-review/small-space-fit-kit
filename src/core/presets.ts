@@ -10,7 +10,7 @@ const mIn = (v: number | null) => makeMeasurement(v, 'in');
 export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
   under_sink_30: () => ({
     id: 'under_sink_30',
-    name: '30" Kitchen Under-Sink (Off-Center Pipe + Disposal)',
+    name: '30" kitchen sink with disposal',
     category: 'under_sink',
     interior: { w: mIn(28.5), d: mIn(21), h: mIn(24) },
     openings: [
@@ -32,7 +32,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'pipe',
         id: 'pipe_1',
-        label: 'Main P-Trap Pipe',
+        label: 'Drain',
         xFromLeft: mIn(15),
         yFromBack: mIn(7),
         diameter: mIn(2.5),
@@ -41,7 +41,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'disposal',
         id: 'disp_1',
-        label: 'Garbage Disposal',
+        label: 'Disposal',
         xFromLeft: mIn(11.5),
         yFromBack: mIn(4),
         width: mIn(7.5),
@@ -51,7 +51,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'valve',
         id: 'valve_1',
-        label: 'Hot/Cold Shutoff Valves',
+        label: 'Water shutoffs',
         x: mIn(14),
         y: mIn(2),
         h: mIn(10),
@@ -63,7 +63,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
 
   under_sink_36_double: () => ({
     id: 'under_sink_36_double',
-    name: '36" Double-Door Under-Sink (Center Stile)',
+    name: '36" double-door kitchen sink',
     category: 'under_sink',
     interior: { w: mIn(34.5), d: mIn(22), h: mIn(24) },
     openings: [
@@ -85,7 +85,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'pipe',
         id: 'pipe_1',
-        label: 'Center Drain Pipe',
+        label: 'Drain',
         xFromLeft: mIn(17.25),
         yFromBack: mIn(7),
         diameter: mIn(2.5),
@@ -94,7 +94,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'valve',
         id: 'valve_1',
-        label: 'Shutoff Valves',
+        label: 'Water shutoffs',
         x: mIn(16),
         y: mIn(2),
         h: mIn(9),
@@ -106,7 +106,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
 
   bathroom_vanity_24: () => ({
     id: 'bathroom_vanity_24',
-    name: '24" Bathroom Vanity',
+    name: '24" bathroom vanity',
     category: 'bathroom_vanity',
     interior: { w: mIn(22.5), d: mIn(17.5), h: mIn(20) },
     openings: [
@@ -128,7 +128,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'pipe',
         id: 'pipe_1',
-        label: 'Vanity P-Trap',
+        label: 'Drain',
         xFromLeft: mIn(11.25),
         yFromBack: mIn(6),
         diameter: mIn(2.25),
@@ -137,7 +137,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
       {
         kind: 'valve',
         id: 'valve_1',
-        label: 'Shutoff Valves',
+        label: 'Water shutoffs',
         x: mIn(11.25),
         y: mIn(1.5),
         h: mIn(8),
@@ -149,7 +149,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
 
   closet_shelf: () => ({
     id: 'closet_shelf',
-    name: '36" Closet / Linen Shelf',
+    name: '36" linen closet shelf',
     category: 'closet',
     interior: { w: mIn(35.5), d: mIn(16), h: mIn(14) },
     openings: [
@@ -172,7 +172,7 @@ export const SPACE_PRESETS: Record<string, () => SpaceSpec> = {
 
   narrow_gap: () => ({
     id: 'narrow_gap',
-    name: '8" Narrow Gap (Fridge / Washer Side)',
+    name: '8" gap beside the fridge or washer',
     category: 'narrow_gap',
     interior: { w: mIn(8.25), d: mIn(24), h: mIn(34) },
     openings: [
@@ -198,7 +198,7 @@ export function createDefaultProducts(): [ProductSpec, ProductSpec, ProductSpec]
   return [
     {
       id: 'prod_a',
-      name: 'Option A — L-Shaped 2-Tier Pull-Out',
+      name: '2-tier pull-out (L-shaped)',
       price: 39.99,
       productType: 'l_shaped',
       w: mIn(10.6),
@@ -216,7 +216,7 @@ export function createDefaultProducts(): [ProductSpec, ProductSpec, ProductSpec]
     },
     {
       id: 'prod_b',
-      name: 'Option B — Clear Storage Bin',
+      name: 'Clear storage bin',
       price: 18.99,
       productType: 'bin',
       w: mIn(9.5),
@@ -230,7 +230,7 @@ export function createDefaultProducts(): [ProductSpec, ProductSpec, ProductSpec]
     },
     {
       id: 'prod_c',
-      name: 'Option C — 10" Lazy Susan Turntable',
+      name: '10" turntable',
       price: 14.99,
       productType: 'lazy_susan',
       w: mIn(10),
